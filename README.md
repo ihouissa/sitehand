@@ -14,6 +14,8 @@
   <img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-6b4bd6?style=flat-square">
 </p>
 
+<p align="center"><a href="https://github.com/ihouissa/all-hands-build"><img src="docs/brand/allhandsbuild.svg" width="18" height="18" align="center" alt=""></a> Part of <a href="https://github.com/ihouissa/all-hands-build"><b>All Hands Build</b></a>: open-source construction software, built together.</p>
+
 <p align="center"><a href="#a-tour">A tour</a> · <a href="#start-it">Start it</a> · <a href="#build-it-with-us">Build it with us</a> · <a href="#what-it-cannot-do-yet">Limits</a> · <a href="#read-more">Guides</a></p>
 
 <p align="center"><img src="docs/pictures/today.png" alt="The Today page: money, what needs you, open jobs and the week"></p>
@@ -103,9 +105,9 @@ New here, or not sure? Ask. Simple questions are welcome, and we follow a short 
 | [Settings and price list](docs/settings.md) | Your rates, units, a new trade |
 | [How it works](docs/how-it-works.md) | For people who change the code |
 
-## The family
+## All Hands Build
 
-Five open-source apps for people who build things. They share one look, and each works alone.
+[All Hands Build](https://github.com/ihouissa/all-hands-build) is a family of five open-source apps for people who build things. They share one look, and each works alone.
 
 <table>
   <tr>
