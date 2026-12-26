@@ -1,0 +1,12 @@
+/* Made by scripts/tokens.mjs from pack/tokens. Do not edit. */
+/* Sitehand: the only file that differs between apps. */
+:root, [data-app="sitehand"] {
+  --fam-accent: #6b4bd6;
+  --fam-accent-menu: var(--fam-accent);
+}
+[data-theme="dark"], [data-app="sitehand"][data-theme="dark"], [data-theme="dark"] [data-app="sitehand"] {
+  --fam-accent: #ab96ff;
+}
+@media (prefers-color-scheme: dark) { [data-theme="auto"], [data-app="sitehand"][data-theme="auto"], [data-theme="auto"] [data-app="sitehand"] {
+  --fam-accent: #ab96ff;
+} }

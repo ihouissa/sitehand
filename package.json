@@ -1,0 +1,16 @@
+{
+  "name": "sitehand",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Record a site visit, quote, do the job and get paid. A demo for small trade businesses.",
+  "license": "MIT",
+  "author": "Ibrahim Houissa",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test"
+  }
+}

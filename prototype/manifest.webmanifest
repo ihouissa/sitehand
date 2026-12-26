@@ -1,0 +1,1 @@
+{ "name": "Sitehand", "short_name": "Sitehand", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "icons": [{ "src": "logos/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }] }

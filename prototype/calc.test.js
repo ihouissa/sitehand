@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, freeze } from './calc.js';
+import { sample, defaults, make, items } from './data.js';
+const nz = defaults('nz');
+const q = (lines, o = {}) => ({ sections: [{ lines }], ...o });
+
+test('a line from hours and materials', () => {
+  const c = line({ qty: 4, hours: 1.4, mat: 18 }, nz); // 5.6 h; 72 materials
+  assert.equal(c.sell, 5.6 * 75 + 72 * 1.2); assert.equal(c.cost, 5.6 * 45 + 72);
+});
+test('a line with its own rate has no known cost', () => { const c = line(make('a', 'pdoor', 2), nz); assert.equal(c.sell, 260); assert.equal(c.known, false); });
+test('a missing size gives no price and is reported', () => { const t = quote(q([make('a', 'pceil', null), make('b', 'tap', 1)]), nz); assert.deepEqual(t.missing, ['a']); assert.equal(t.worked, 75 + 140 * 1.2); });
+test('extras count only when picked; tax and deposit follow', () => {
+  const x = q([make('a', 'tap', 1), make('b', 'pdoor', 2, { option: true })], { deposit: 0.2 });
+  assert.equal(quote(x, nz).net, 243); const t = quote(x, nz, ['b']); assert.equal(t.net, 503); assert.equal(t.tax, 75.45); assert.equal(t.total, 578.45); assert.equal(t.deposit, 115.69);
+});
+test('claim: done, less held, less claimed before, plus tax', () => {
+  const j = sample('nz').jobs[0], a = claim(j, 0, nz), b = claim(j, 1, nz);
+  assert.equal(a.done, 11340); assert.equal(a.held, 567); assert.equal(a.due, 10773);
+  assert.equal(b.done, 18900 + 2850 + 1680 + 1850); assert.equal(b.held, 1264); assert.equal(b.due, 25280 - 1264 - 10773); assert.equal(b.total, Math.round(b.due * 115) / 100);
+  assert.ok(!b.rows.some((r) => r.id === 'v2'), 'a change nobody approved is not claimed');
+});
+test('all claims together equal the contract less the money held', () => {
+  const j = sample('nz').jobs[0]; j.claims.push({ pct: { x1: 100, x2: 100, x3: 100, x4: 100, v1: 100 } });
+  const c = [0, 1, 2].map((i) => claim(j, i, nz)); const got = c.reduce((t, x) => t + x.due, 0);
+  assert.ok(Math.abs(got - (c[2].contract - c[2].held)) < 0.01);
+});
+test('earned for each hour is price less materials, divided by hours', () => assert.equal(earned({ lines: [{ value: 12000 }], changes: [], costs: [{ amount: 3000 }], time: [{ hours: 120 }] }).perHour, 75));
+test('room measure keeps doors and windows in', () => { const r = room({ l: 5, w: 4, h: 2.4 }); assert.ok(Math.abs(r.walls - 43.2) < 1e-9); assert.equal(r.ceiling, 20); });
+test('sample data is sound', () => {
+  const s = sample('us'), ids = new Set(items.map((x) => x.id)); assert.equal(open(s.walks[0]).length, 9);
+  for (const p of s.walks[0].points) { assert.ok(s.walks[0].caps.some((c) => c.id === p.capId && c.text.includes(p.said)), p.id); for (const [k] of p.give) assert.ok(ids.has(k)); }
+});
+test('sample visits fall on the right local days', () => { const s = sample('nz'), d = new Date(`${s.visits[0].day}T12:00`), now = new Date(); assert.equal(d.getDay(), 1); assert.equal(new Date(`${s.visits.at(-1).day}T12:00`).toDateString(), now.toDateString()); });
+test('the US sample has no metres in it', () => { const s = JSON.stringify({ ...sample('us'), items: [], quotes: [] }); assert.ok(!/metre|\d m²|\d m\b/.test(s)); const g = sample('us').walks[0].points.find((p) => p.id === 'p6').give[0][1]; assert.ok(Math.abs(g * 10.76391 - 256) < 1e-6); });
+test('this month: work and changes, less money kept back, is the claim', () => {
+  const c = claim(sample('nz').jobs[0], 1, nz); assert.equal(c.work, 12090); assert.equal(c.changes, 1850); assert.equal(c.kept, 697);
+  assert.equal(c.work + c.changes - c.kept, c.due); assert.equal(c.tax, 1986.45); assert.equal(c.total, 15229.45);
+});
+test('the sample jobs agree with their quotes and invoices', () => {
+  for (const k of ['nz', 'us']) {
+    const s = sample(k), q = s.quotes.find((x) => x.id === 'q3'), j = s.jobs.find((x) => x.id === 'j2'), t = quote(q, s.set);
+    assert.equal(t.net, j.net); assert.equal(t.deposit, j.deposit); assert.equal(j.lines.reduce((a, l) => a + l.value, 0).toFixed(2), t.net.toFixed(2));
+    for (const x of s.jobs) for (const v of x.invoices) assert.equal(v.rows.reduce((a, r) => a + r[1], 0).toFixed(2), v.total.toFixed(2));
+    for (const w of s.walks) for (const p of w.points) assert.ok(w.caps.some((c) => c.id === p.capId && c.text.includes(p.said)), `${k} ${p.id}`);
+  }
+});
+
+// ---- what was sent does not change --------------------------------------------
+const newer = { ...nz, charge: 120, wage: 80, markup: 0.5, tax: 0.2, taxName: 'New tax' };
+const offer = (o = {}) => q([make('a', 'tap', 1), make('b', 'lay', 4), make('c', 'pdoor', 1), make('x', 'fan', 1, { option: true })], { id: 'q', clientId: 'c', title: 'T', kind: 'home', state: 'draft', deposit: 0.2, adjust: -10, picks: [], ...o });
+test('a new rate changes a draft, but not a sent quote, its lines or its extras', () => {
+  const d = offer(), before = quote(d, nz, ['x']); assert.notEqual(quote(d, newer, ['x']).total, before.total);
+  sendQuote(d, nz, '2026-12-01'); assert.deepEqual(quote(d, newer, ['x']), before); assert.equal(d.day, '2026-12-01');
+  const s = quote(d, newer).set; assert.equal(line(d.sections[0].lines[0], s).sell, 243); assert.equal(s.taxName, 'GST');
+  reopenQuote(d); assert.equal(quote(d, newer, ['x']).total, quote(offer(), newer, ['x']).total);
+});
+test('a rate changed after sending or after accepting does not change the job, the deposit or the invoices', () => {
+  const make1 = (atAccept, later) => { const d = offer(); sendQuote(d, nz, '2026-12-01'); d.picks = ['x']; const j = jobFrom(d, atAccept, { id: 'j', no: 1 }); j.changes.push({ id: 'v', name: 'More', amount: 100, state: 'yes' }); return { j, bill: toInvoice(j, later), t: quote(d, later) }; };
+  const a = make1(nz, nz), b = make1(newer, newer), c = make1(nz, newer);
+  for (const x of [b, c]) assert.deepEqual(x, a);
+  assert.equal(a.j.total, a.t.total); assert.equal(a.j.deposit, a.t.deposit); assert.equal(a.bill.all, Math.round((a.t.net + 100) * 115) / 100);
+  assert.equal(Math.round(a.j.lines.reduce((s, l) => s + l.value, 0) * 100) / 100, a.t.net);
+});
+test('a sent claim stays whole: new tax, and a change agreed later, are only in the next claim', () => {
+  const j = sample('nz').jobs[0]; sendClaim(j, 1, nz); const sent = structuredClone(claim(j, 1, nz)); assert.equal(sent.total, 15229.45);
+  j.changes.find((x) => x.id === 'v2').state = 'yes'; assert.deepEqual(claim(j, 1, newer), sent); assert.equal(sent.waiting.length, 1);
+  j.claims.push({ id: 'k3', state: 'draft', pct: { ...j.claims[1].pct, v2: 100 } }); const c = claim(j, 2, newer); assert.equal(c.changes, 640); assert.equal(c.due, 608); assert.equal(c.tax, 121.6); assert.equal(c.waiting.length, 0);
+});
+test('a claim on a job from a quote uses the tax of that quote', () => {
+  const d = offer({ kind: 'builder', retention: 0.05 }); sendQuote(d, nz, '2026-12-01'); const j = jobFrom(d, newer, { id: 'j', no: 1 }); j.claims.push({ id: 'k', state: 'draft', pct: { a: 100 } }); assert.equal(claim(j, 0, newer).taxRate, 0.15); assert.equal(j.deposit, 0);
+});
+test('older saved data opens, and gets its rates once', () => {
+  const s = sample('nz'), now = s.quotes.map((x) => quote(x, s.set).total);
+  for (const x of s.quotes) delete x.rates; for (const j of s.jobs) { delete j.rates; for (const c of j.claims) delete c.saved; }
+  freeze(s); assert.deepEqual(s.quotes.map((x) => quote(x, s.set).total), now); assert.equal(s.quotes[0].rates, undefined); assert.equal(claim(s.jobs[0], 0, newer).tax, 1615.95);
+  s.set = newer; freeze(s); assert.equal(quote(s.quotes[1], s.set).total, now[1]);
+});

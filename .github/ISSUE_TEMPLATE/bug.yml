@@ -1,0 +1,22 @@
+name: Something is wrong
+description: Tell us what does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please do not include real client names or prices.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you press, step by step?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Chrome on Android

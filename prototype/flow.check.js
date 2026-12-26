@@ -1,0 +1,54 @@
+// The full path in a real browser, on fresh sample data for New Zealand (Settings, "Start the demo again").
+// Paste all of it in the browser console. It needs a microphone, or a browser with a test microphone. The last line says PASS or FAIL.
+(async () => {
+  const o = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const click = async (s, i = 0) => { const e = $$(s)[i]; if (!e) throw Error('missing ' + s); if (e.disabled) throw Error('disabled ' + s); e.click(); await w(90); };
+  const set = (s, v) => { const e = $(s); if (!e) throw Error('missing ' + s); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const ok = async () => { await click('#sheet .fam-dialog-foot .fam-btn:last-child'); if ($('#sheet').open) o.push('SHEET: ' + $('#sheet [role=alert]').textContent); };
+  const at = async (h) => { location.hash = '#/' + h; await w(130); };
+  const text = (s) => $(s).innerText.replace(/\n+/g, ' | ');
+  try {
+    await at('walk/w1');
+    await click('[data-act=talk]'); await w(1800); o.push('recording: ' + !!$('.sh-rec') + ' ' + $('#clock').textContent);
+    await click('[data-act=stop]'); await w(700); o.push('audio: ' + $$('audio').length + ' ' + ($('audio')?.src ?? '').slice(0, 5));
+    await at('quote/q1'); o.push('blocked: ' + text('.sh-note') + ' | send button: ' + !!$('[data-act=send]'));
+    await at('walk/w1/check'); await click('.sh-note [data-act=addpoint]'); set('#k-text', 'Fix the hook behind the door'); await ok();
+    while ($('[data-act=seen]')) await click('[data-act=seen]');
+    for (let g = 0; g < 20; g++) {
+      const k = $('[data-point]'); if (!k) break;
+      const b = (s) => k.querySelector(s), t = k.querySelector('h2').textContent;
+      if (/Client buys/.test(t)) b('[data-v=out]').click();
+      else if (/gutter/.test(t)) b('[data-v=ask]').click();
+      else if (b('[data-act=size]')) { b('[data-act=size]').click(); await w(60); set('#k-a', '3'); set('#k-b', '2'); await ok(); }
+      else if (b('[data-act=price]')) b('[data-act=price]').click();
+      else { b('[data-act=pick]').click(); await w(60); set('#k-item', 'hour'); set('#k-qty', '0.5'); await ok(); }
+      await w(80);
+    }
+    o.push('points: ' + $('h1').textContent);
+    await at('quote/q1'); o.push('quote: ' + text('main'));
+    await click('[data-act=measure]', 1); set('#k-l', '4'); set('#k-w', '3'); set('#k-h', '2.4'); await ok(); o.push('with a room: ' + text('.fam-figure'));
+    await click('[data-v=look]'); o.push('paper: ' + text('[data-paper]'));
+    await click('[data-act=send]'); await click('[data-to^=client]'); await click('[data-pick]');
+    await click('[data-act=accept]'); o.push('no name: ' + $('#err').textContent);
+    set('#sign', 'Hana Walker'); await click('[data-act=accept]'); o.push('accepted: ' + text('[data-total]'));
+    await click('[data-to^=job]'); o.push('job: ' + text('main')); await click('[data-act=visit]'); await ok();
+    await click('[role=tab]', 1); await click('[data-act=addtime]'); set('#k-hours', '14'); await ok();
+    await click('[data-act=starttime]'); await ok(); await w(1200); o.push('timer: ' + $('#clock').textContent); await click('[data-act=stoptime]');
+    await click('[role=tab]', 3); await click('[data-act=addcost]'); set('#k-name', 'Tap and fan'); set('#k-amount', '365'); await ok();
+    await click('[data-act=newinvoice]'); await ok(); o.push('invoice 1: ' + text('[data-paper]')); history.back(); await w(150);
+    await click('[data-act=newinvoice]'); await ok(); o.push('invoice 2: ' + text('[data-paper]')); history.back(); await w(150);
+    await click('[data-act=newinvoice]'); o.push('third: ' + $('.fam-toast')?.textContent); o.push('money: ' + text('main'));
+    await at('claim/j1/k2'); set('[data-pct=x3]', '50'); await w(350); o.push('claim 2: ' + text('.fam-sum')); await click('[data-act=sendclaim]'); await click('[data-act=paidclaim]');
+    await at('job/j1'); await click('[role=tab]', 2); await click('[data-act=yes]'); set('#k-who', 'Lee'); await ok();
+    await click('[role=tab]', 3); await click('[data-act=newclaim]'); o.push('claim 3: ' + text('.fam-table') + text('.fam-sum'));
+    // New rates: nothing that was sent may change
+    const sent = async () => { const r = []; for (const h of ['client/q1', 'client/q2', 'quote/q3', 'claim/j1/k2', 'money']) { await at(h); r.push(text('main')); } const j = $$('.fam-row').map((x) => x.dataset.to).filter((x) => x?.startsWith('invoice/')); for (const h of j) { await at(h); r.push(text('main')); } return r.join(' # ').replace(/Ready to send \| [^|]*\|/g, ''); };
+    const rate = async (charge, tax) => { await at('more'); set('#s-charge', charge); await w(300); set('#s-tax', tax); await w(300); };
+    const was = await sent(); await rate(111, 22); const now = await sent(); await at('prices'); o.push('rates changed: ' + text('main').includes('$111 / hour') + ', sent things the same: ' + (was === now)); if (was !== now) o.push('ERROR a sent thing changed'); await rate(75, 15);
+    await at('walk/w1/check'); await click('[data-act=undo]'); o.push('locked: ' + $('.fam-toast')?.textContent);
+  } catch (e) { o.push('ERROR ' + e.message + ' at ' + location.hash); }
+  const all = o.join('\n'), sum = (re) => Number(re.exec(all)?.[1].replace(/,/g, ''));
+  const total = sum(/accepted: NZ\$([\d,.]+)/), paid = sum(/invoice 1: .*?To pay \| NZ\$([\d,.]+)/) + sum(/invoice 2: .*?To pay \| NZ\$([\d,.]+)/);
+  const good = !/ERROR|SHEET/.test(all) && total > 0 && Math.abs(total - paid) < 0.001 && all.includes('To be paid | $22,571.05') && all.includes('send button: false');
+  return `${all}\n${good ? 'PASS' : 'FAIL'}`;
+})();
