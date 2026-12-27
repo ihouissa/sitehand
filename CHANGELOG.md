@@ -8,4 +8,5 @@ The first public version: a demo that runs in the browser.
 - Quote with extras, deposit and a page for the client.
 - Jobs with visits, hours, costs and changes.
 - Invoices for homeowners and monthly claims for main contractors.
+- Schedule shows any week, not only this one, and says how many visits come later.
 - Price list for any trade. New Zealand and United States units and money.

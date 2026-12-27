@@ -1,5 +1,5 @@
 import { st, save, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
-import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim } from './calc.js';
+import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, weekDays } from './calc.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
 
@@ -66,7 +66,8 @@ const NAV = [['today', 'Today'], ['walks', 'Walks'], ['quotes', 'Quotes'], ['job
 const silentIn = (w) => w.caps.filter((c) => !c.seen && !w.points.some((p) => p.capId === c.id));
 const todo = (w) => open(w).length + silentIn(w).length;
 const waiting = () => st.walks.reduce((n, w) => n + todo(w), 0);
-let tab = {}, area = {}, recording = null, clock = null, toastTimer = null;
+/** `shown` is a day in the week that Schedule shows. Null is this week. */
+let tab = {}, area = {}, shown = null, recording = null, clock = null, toastTimer = null;
 
 /** The frame: menu at the side, or at the bottom of a phone with 5 items. */
 function page(at, name, body, o = {}) {
@@ -92,8 +93,8 @@ function bills() {
   const add = (k) => cash(cents(all.filter((x) => x.state === k).reduce((a, x) => a + x.total, 0))), held = st.jobs.filter((j) => j.claims.length).reduce((a, j) => { const i = j.claims.findLastIndex((c) => c.state !== 'draft'); return a + (i < 0 ? 0 : claim(j, i, st.set).held); }, 0);
   return { all, sums: numbers([['Ready to send', add('draft')], ['Waiting for payment', add('sent')], ['Paid', add('paid')], ['Kept back by contractors', cash(held)]]) };
 }
-function week() {
-  const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const days = [...Array(7)].map((_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return iso(x); }), now = iso(new Date());
+function week(days = weekDays(iso(new Date()))) {
+  const now = iso(new Date());
   return `<div class="sh-week">${days.map((x) => `<section class="sh-day" ${x === now ? 'data-now' : ''}><b>${date(x, { weekday: 'short', day: 'numeric' })}${x === now ? ' <span class="fam-soft fam-small">Today</span>' : ''}</b>${st.visits.filter((v) => v.day === x).map((v) => { const j = find('jobs', v.jobId); return btn(`<b>${esc(v.who)}</b><span class="fam-small">${esc(j.title)}</span>`, `data-to="job/${j.id}"`); }).join('')}</section>`).join('')}</div>`;
 }
 
@@ -180,8 +181,12 @@ const V = {
     return page('jobs', j.title, body, { back: ['jobs', 'Jobs'], hero: at === 'work' ? hero(j, `<p>${esc(cl(j).name)}, ${esc(cl(j).where)}</p><h1 tabindex="-1">${esc(j.title)}</h1>`) : '', text: `${esc(cl(j).name)}. Job ${j.no}`, state: jState(j), act, tabs: { id, at, list: [['work', 'Work'], ['time', 'Time'], ['changes', `Changes${wait ? ` (${wait})` : ''}`], ['money', 'Money']] } });
   },
   plan() {
-    const no = st.jobs.filter((j) => j.state === 'plan');
-    return page('plan', 'Schedule', `${no.length ? note(`<b>Pick a day for ${no.length === 1 ? 'this job' : 'these jobs'}</b>${no.map((j, i) => btn(`${esc(cl(j).name)}: ${esc(j.title)}`, `data-act="visit" data-id="${j.id}"`, { k: i ? '' : 'main', icon: 'plan' })).join('')}`) : ''}${week()}<section>${title('Jobs')}${list(st.jobs.filter((j) => j.state !== 'done').map(jobRow), 'No open jobs.')}</section>`, { text: 'This week' });
+    const no = st.jobs.filter((j) => j.state === 'plan'), now = iso(new Date()), days = weekDays(shown ?? now), later = st.visits.filter((v) => v.day > days[6]).length;
+    const short = { day: 'numeric', month: 'short' }, span = (x) => `${date(x[0], short)} to ${date(x[6], x[6].slice(0, 4) === now.slice(0, 4) ? short : { ...short, year: 'numeric' })}`;
+    const name = [[-1, 'Last week'], [0, 'This week'], [1, 'Next week']].find(([n]) => weekDays(now, n)[0] === days[0])?.[1];
+    const move = (n, icon, label) => btn('', `data-act="week" data-v="${n}" data-icon aria-label="${label}: ${span(weekDays(days[0], n))}"`, { icon });
+    return page('plan', 'Schedule', `${no.length ? note(`<b>Pick a day for ${no.length === 1 ? 'this job' : 'these jobs'}</b>${no.map((j, i) => btn(`${esc(cl(j).name)}: ${esc(j.title)}`, `data-act="visit" data-id="${j.id}"`, { k: i ? '' : 'main', icon: 'plan' })).join('')}`) : ''}${week(days)}<section>${title('Jobs')}${list(st.jobs.filter((j) => j.state !== 'done').map(jobRow), 'No open jobs.')}</section>`,
+    { text: `${name ? `${name}, ` : ''}${span(days)}${later ? `. ${plural(later, 'later visit')}` : ''}`, act: `${btn('This week', 'data-act="week" data-v="0"')}${move(-1, 'back', 'Week before')}${move(1, 'next', 'Week after')}` });
   },
   money() {
     const { all, sums: four } = bills();
@@ -331,7 +336,8 @@ const A = {
     const w = q.walkId && find('walks', q.walkId); q.state = 'yes'; q.signed = n;
     const j = jobFrom(q, st.set, { id: uid('j'), no: Math.max(0, ...st.jobs.map((x) => x.no)) + 1, name: workName, out: w ? w.points.filter((p) => p.state === 'out').map((p) => p.text) : [] });
     st.jobs.unshift(j); q.jobId = j.id; draw(); scrollTo(0, 0); toast('Accepted. The quote is now a job.'); },
-  visit: (d) => ask('Add a visit', [['day', 'Day', iso(new Date()), 'date'], ['who', 'Who', people[0], people.map((p) => [p, p])]], (x) => { if (!x.day) return 'Pick a day.'; if (st.visits.some((v) => v.day === x.day && v.who === x.who && v.jobId !== d.id) && !confirm(`${x.who} already has another job that day. Add it anyway?`)) return 'Pick another day or person.'; st.visits.push({ id: uid('g'), jobId: d.id, day: x.day, who: x.who }); const j = find('jobs', d.id); if (j.state === 'plan') j.state = 'on'; }),
+  visit: (d) => ask('Add a visit', [['day', 'Day', iso(new Date()), 'date'], ['who', 'Who', people[0], people.map((p) => [p, p])]], (x) => { if (!x.day) return 'Pick a day.'; if (st.visits.some((v) => v.day === x.day && v.who === x.who && v.jobId !== d.id) && !confirm(`${x.who} already has another job that day. Add it anyway?`)) return 'Pick another day or person.'; st.visits.push({ id: uid('g'), jobId: d.id, day: x.day, who: x.who }); if (location.hash === '#/plan') shown = x.day; const j = find('jobs', d.id); if (j.state === 'plan') j.state = 'on'; }),
+  week: (d) => { const n = Number(d.v); shown = n ? weekDays(shown ?? iso(new Date()), n)[0] : null; draw(); },
   starttime: (d) => { const j = find('jobs', d.id); ask('Start the clock', [['who', 'Who', people[0], people.map((p) => [p, p])], ['what', 'On what', j.lines[0].name, j.lines.map((l) => [l.name, l.name])]], (x) => { j.timer = { ...x, from: Date.now() }; }, { save: 'Start' }); },
   stoptime: (d) => { const j = find('jobs', d.id), t = j.timer; j.time.push({ id: uid('t'), who: t.who, what: t.what, hours: Math.max(0.01, cents((Date.now() - t.from) / 36e5)) }); j.timer = null; draw(); },
   addtime: (d) => { const j = find('jobs', d.id); ask('Type hours', [['who', 'Who', people[0], people.map((p) => [p, p])], ['what', 'On what', j.lines[0].name, j.lines.map((l) => [l.name, l.name])], ['hours', 'Hours', '', 'num']], (x) => { const n = parse(x.hours); if (!(n > 0)) return 'Type the hours.'; j.time.push({ id: uid('t'), who: x.who, what: x.what, hours: n }); }); },
@@ -346,8 +352,8 @@ const A = {
     const dep = !j.invoices.length && j.deposit > 0 && j.deposit < left; ask('Make an invoice', [['amount', `Amount with tax. Still to invoice: ${cash(left)}`, dep ? j.deposit : left, 'num']], (x) => { const n = parse(x.amount); if (!(n > 0) || n > left + 0.001) return `Type an amount up to ${cash(left)}.`; const total = cents(n), net = cents(total / (1 + t)), name = dep && total === j.deposit ? 'Deposit' : total === left ? (before ? 'Final invoice' : 'Invoice') : 'Part payment'; const v = { id: uid('n'), no: 700 + st.seq, name, total, state: 'draft', rows: [[`${name}: ${j.title}`, net], ...(t ? [[`${set.taxName} ${num(t * 100)}%`, cents(total - net)]] : [])] }; j.invoices.push(v); to(`invoice/${j.id}/${v.id}`); return false; }, { save: 'Make' }); },
   inv: (d) => { const v = find('jobs', d.j).invoices.find((x) => x.id === d.id); v.state = d.v; if (d.v === 'sent') v.day = iso(new Date()); draw(); if (d.v === 'sent') toast('Demo: nothing was really sent.'); },
   item: (d) => { const x = d.id ? find('items', d.id) : null, k = x ? f(x.unit) : 1, v = (n) => (n == null ? '' : Number((n / k).toFixed(4))); ask(x ? 'Change this item' : 'Add an item', [['trade', 'Trade. Type a new one to add it', x?.trade ?? ''], ['name', 'What', x?.name ?? ''], ['unit', 'Priced by', x?.unit ?? 'each', ['each', 'm2', 'm', 'hour'].map((u) => [u, { each: 'Item', hour: 'Hour' }[u] ?? unitName(u)])], ['rate', 'Set price. Leave empty to use hours', v(x?.rate), 'num'], ['hours', 'Hours for one', v(x?.hours), 'num'], ['mat', 'Materials for one, $', v(x?.mat), 'num']], (y) => { const m = f(y.unit), [rate, hours, mat] = [y.rate, y.hours, y.mat].map(parse); if (!y.trade.trim() || !y.name.trim()) return 'Add the trade and what it is.'; if (rate == null && hours == null && mat == null) return 'Add a price, or hours and materials.'; if ([rate, hours, mat].some((n) => n < 0)) return 'Use numbers above zero.'; const n = { trade: y.trade.trim(), name: y.name.trim(), unit: y.unit, rate: rate == null ? null : rate * m, hours: hours == null ? (rate == null ? 0 : null) : hours * m, mat: mat == null ? null : mat * m }; if (x) Object.assign(x, n); else st.items.push({ id: uid('i'), ...n }); }); },
-  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); tab = {}; area = {}; await reset(d.v); draw(); } },
-  restart: () => ask('Start the demo again?', [], () => { tab = {}; area = {}; reset(st.set.region).then(() => to('today')); }, { intro: '<p>This deletes what you added, with your recordings.</p>', save: 'Start again', danger: true }),
+  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); tab = {}; area = {}; shown = null; await reset(d.v); draw(); } },
+  restart: () => ask('Start the demo again?', [], () => { tab = {}; area = {}; shown = null; reset(st.set.region).then(() => to('today')); }, { intro: '<p>This deletes what you added, with your recordings.</p>', save: 'Start again', danger: true }),
 };
 const blankQuote = (id, c, title, walkId, name) => ({ id, no: Math.max(0, ...st.quotes.map((x) => x.no)) + 1, clientId: c.id, walkId, title, kind: c.kind, state: 'draft', deposit: 0, retention: c.kind === 'builder' ? 0.05 : 0, po: '', adjust: 0, picks: [], sections: [{ id: uid('s'), name, lines: [] }] });
 

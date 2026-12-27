@@ -41,6 +41,11 @@
     await at('claim/j1/k2'); set('[data-pct=x3]', '50'); await w(350); o.push('claim 2: ' + text('.fam-sum')); await click('[data-act=sendclaim]'); await click('[data-act=paidclaim]');
     await at('job/j1'); await click('[role=tab]', 2); await click('[data-act=yes]'); set('#k-who', 'Lee'); await ok();
     await click('[role=tab]', 3); await click('[data-act=newclaim]'); o.push('claim 3: ' + text('.fam-table') + text('.fam-sum'));
+    // A visit next week shows in Schedule, one week on
+    const day = new Date(); day.setDate(day.getDate() + 7); const next = new Date(day - day.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), seen = () => $$('.sh-week [data-to="job/j2"]').length;
+    await at('job/j2'); await click('[data-act=visit]'); set('#k-day', next); await ok();
+    await at('plan'); await click('[data-act=week][data-v="1"]'); const nextWeek = seen(); await click('[data-act=week][data-v="0"]');
+    o.push('visits next week: ' + nextWeek + ', this week: ' + seen()); if (nextWeek !== 1 || seen() !== 2) o.push('ERROR the visit next week is not in its week');
     // New rates: nothing that was sent may change
     const sent = async () => { const r = []; for (const h of ['client/q1', 'client/q2', 'quote/q3', 'claim/j1/k2', 'money']) { await at(h); r.push(text('main')); } const j = $$('.fam-row').map((x) => x.dataset.to).filter((x) => x?.startsWith('invoice/')); for (const h of j) { await at(h); r.push(text('main')); } return r.join(' # ').replace(/Ready to send \| [^|]*\|/g, ''); };
     const rate = async (charge, tax) => { await at('more'); set('#s-charge', charge); await w(300); set('#s-tax', tax); await w(300); };
