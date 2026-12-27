@@ -12,9 +12,14 @@ export function keepNote(st, n, id, ids) {
   (st.notes ??= []).push(note); return note;
 }
 export const wordsOf = (n) => [n.title, n.text, n.voice?.words].filter(Boolean).join('\n');
+/** The whole note as one paragraph: the words that we offer for the client. A person makes them shorter, not the app. */
+export function clientWords(n) {
+  const parts = wordsOf(n).split('\n').map((t) => t.trim()).filter(Boolean).filter((t, i, all) => all.indexOf(t) === i);
+  return parts.map((t, i) => (i < parts.length - 1 && !/[.!?:;,…]$/.test(t) ? `${t}.` : t)).join(' ').replace(/^([^.!?]+)\.$/, '$1');
+}
 const link = (n) => ({ from: { ...n.from, text: wordsOf(n).slice(0, 300) }, note: n.id });
 /** A line for a quote. It has no price: a person gives one. No photo is for the client until somebody chooses it (`show`). */
-export const lineFrom = (n, id, name = '') => ({ id, name: name || noteName(n) || 'Work in the photo', unit: 'each', qty: 1, hours: null, mat: null, rate: null, option: false, show: [], ...link(n) });
+export const lineFrom = (n, id, name = '') => ({ id, name: name || clientWords(n) || 'Work in the photo', unit: 'each', qty: 1, hours: null, mat: null, rate: null, option: false, show: [], ...link(n) });
 /** A recording and an open point in a walk-through. The quote waits until somebody deals with the point. */
 export function pointFrom(w, n, uid) {
   const area = n.place || w.areas[0]; if (!w.areas.includes(area)) w.areas.push(area);

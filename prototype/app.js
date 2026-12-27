@@ -4,7 +4,7 @@ import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
 import { readNotes, noteKey, noteName, LIMITS } from './family/notes.js';
-import { placesOf, keepNote, lineFrom, pointFrom, sweep, wordsOf } from './incoming.js';
+import { placesOf, keepNote, lineFrom, pointFrom, sweep, wordsOf, clientWords } from './incoming.js';
 
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toasts = document.getElementById('toasts');
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -282,14 +282,28 @@ const fill = (root) => root.querySelectorAll('[data-src]').forEach(async (el) =>
 const to = (x) => { const h = `#/${x}`; if (location.hash === h) draw(); else location.hash = h; };
 function toast(t) { $toasts.innerHTML = `<div class="fam-toast"><div>${esc(t)}</div></div>`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $toasts.innerHTML = ''; }, 4500); }
 
+const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; };
+addEventListener('resize', () => $sheet.querySelectorAll('[data-words]').forEach(fit)); // a phone that turns
+/** Words of one paragraph in a field that shows all of them. Enter saves, as in a field of one line. */
+function grow(el) {
+  el.rows = 1; el.addEventListener('input', () => fit(el)); fit(el);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); el.form.requestSubmit(); } });
+}
+const oneLine = (t) => t.replace(/\s*\n\s*/g, ' ').trim(); // pasted words can have more lines
+/** The shared price builder has a field of one line for the name of the work. It hides the end of a long name, so it becomes a field that grows. */
+function growName() {
+  const old = $sheet.querySelector('#price-name'), el = document.createElement('textarea');
+  Object.assign(el, { id: old.id, name: old.name, className: old.className, value: old.value }); el.dataset.words = ''; old.replaceWith(el); grow(el); el.focus();
+}
+
 /** A small form in a dialog. Each field: [name, label, value, options?]. Return a string from ok() to show a problem. */
 function ask(name, fields, ok, o = {}) {
   const from = document.activeElement;
   $sheet.setAttribute('aria-label', name);
-  $sheet.innerHTML = `<form method="dialog" class="fam-stack"><div class="fam-dialog-head"><h2>${esc(name)}</h2><button type="button" class="fam-btn" data-kind="quiet" data-icon data-x="close" aria-label="Close">${I.close}</button></div>${o.intro ?? ''}${fields.map(([n, l, v, opt]) => (opt === 'check' ? `<label class="fam-option"><input class="fam-check" type="checkbox" id="k-${n}" name="${n}" ${v ? 'checked' : ''}><span>${esc(l)}</span></label>` : `<div class="fam-field"><label class="fam-label" for="k-${n}">${esc(l)}</label>${Array.isArray(opt) ? `<select class="fam-input" id="k-${n}" name="${n}">${opt.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : opt === 'long' ? `<textarea class="fam-input" id="k-${n}" name="${n}">${esc(v)}</textarea>` : `<input class="fam-input" id="k-${n}" name="${n}" type="${opt === 'date' ? 'date' : 'text'}" ${opt === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v)}" autocomplete="off">`}</div>`)).join('')}<p class="fam-error" role="alert"></p><div class="fam-dialog-foot">${o.del ? btn('Delete', 'data-x="del"', { k: 'quiet', icon: 'remove' }) : ''}${o.info ? '' : btn('Cancel', 'data-x="close"')}<button class="fam-btn" data-kind="${o.danger ? 'danger' : 'main'}">${esc(o.save ?? 'Save')}</button></div></form>`;
+  $sheet.innerHTML = `<form method="dialog" class="sh-sheet"><div class="fam-dialog-head"><h2>${esc(name)}</h2><button type="button" class="fam-btn" data-kind="quiet" data-icon data-x="close" aria-label="Close">${I.close}</button></div><div class="fam-stack sh-sheet-body">${o.intro ?? ''}${fields.map(([n, l, v, opt]) => (opt === 'check' ? `<label class="fam-option"><input class="fam-check" type="checkbox" id="k-${n}" name="${n}" ${v ? 'checked' : ''}><span>${esc(l)}</span></label>` : `<div class="fam-field"><label class="fam-label" for="k-${n}">${esc(l)}</label>${Array.isArray(opt) ? `<select class="fam-input" id="k-${n}" name="${n}">${opt.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : opt === 'long' || opt === 'words' ? `<textarea class="fam-input" id="k-${n}" name="${n}" ${opt === 'words' ? 'data-words' : ''}>${esc(v)}</textarea>` : `<input class="fam-input" id="k-${n}" name="${n}" type="${opt === 'date' ? 'date' : 'text'}" ${opt === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v)}" autocomplete="off">`}</div>`)).join('')}</div><div class="sh-sheet-foot"><p class="fam-error" role="alert"></p><div class="fam-dialog-foot">${o.del ? btn('Delete', 'data-x="del"', { k: 'quiet', icon: 'remove' }) : ''}${o.info ? '' : btn('Cancel', 'data-x="close"')}<button class="fam-btn" data-kind="${o.danger ? 'danger' : 'main'}">${esc(o.save ?? 'Save')}</button></div></div></form>`;
   $sheet.onclick = (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'close' || e.target === $sheet) $sheet.close(); if (x === 'del') { $sheet.close(); o.del(); draw(); } if (x === 'more') { $sheet.close(); o.more(); } };
   $sheet.querySelector('form').onsubmit = (e) => { e.preventDefault(); const bad = ok(Object.fromEntries(new FormData(e.target))); if (typeof bad === 'string') { $sheet.querySelector('[role=alert]').textContent = bad; return; } $sheet.close(); if (bad !== false) draw(); };
-  $sheet.showModal(); fill($sheet); ($sheet.querySelector('.fam-input, input') ?? $sheet.querySelector('.fam-dialog-foot .fam-btn')).focus();
+  $sheet.showModal(); $sheet.querySelectorAll('[data-words]').forEach(grow); fill($sheet); ($sheet.querySelector('.fam-input, input') ?? $sheet.querySelector('.fam-dialog-foot .fam-btn')).focus();
   if (from) $sheet.onclose = () => { if (from.isConnected) from.focus({ preventScroll: true }); };
 }
 
@@ -322,10 +336,10 @@ async function talk(id) {
 }
 /** The form of one line. The fields, the sum that shows while you type, and the checks come from the shared price builder. */
 const lineForm = (q, l, isNew, s, start = l) => { const b = pb(), set = ratesOf(q, st.set), n = l.note && find('notes', l.note);
-  ask(isNew ? 'Add work' : 'Change this line', [], (d) => { const r = b.read(d, start); if (r.problem) return r.problem; Object.assign(l, r.line); if (n) l.show = n.photos.filter((id) => d[`show-${id}`]); if (isNew) s.lines.push(l); },
+  ask(isNew ? 'Add work' : 'Change this line', [], (d) => { const r = b.read({ ...d, name: oneLine(d.name) }, start); if (r.problem) return r.problem; Object.assign(l, r.line); if (n) l.show = n.photos.filter((id) => d[`show-${id}`]); if (isNew) s.lines.push(l); },
     { intro: b.fields(start, set) + (isNew ? '' : btn('Choose from the price list', 'data-x="more"', { icon: 'prices' })) + (n ? `<section class="fam-stack sh-from"><h3>The note</h3>${noteHtml({ ...n, photos: [] })}${n.photos.map((id, i) => `<label class="fam-option sh-pickphoto"><input class="fam-check" type="checkbox" name="show-${id}" ${l.show?.includes(id) ? 'checked' : ''}><span>Show photo ${i + 1} to the client</span><img alt="Photo ${i + 1} of the note" data-src="${id}"></label>`).join('')}</section>` : ''),
       more: () => ask('Choose from the price list', [['item', 'From your price list', '', itemOpts()]], (x) => { setTimeout(() => lineForm(q, l, false, null, { ...l, ...lineOf(x.item, null), id: l.id, name: l.name, option: l.option })); return false; }, { save: 'Next' }), ...(isNew ? { save: 'Add' } : { del: () => { q.sections.forEach((x) => { x.lines = x.lines.filter((y) => y !== l); }); for (const w of st.walks) for (const p of w.points) if (p.lineIds?.includes(l.id)) { p.lineIds = p.lineIds.filter((y) => y !== l.id); if (!p.lineIds.length) p.state = 'open'; } tidy(); } }) });
-  b.live($sheet.querySelector('form'), start, set); };
+  growName(); b.live($sheet.querySelector('form'), start, set); };
 /** Photos and sounds of notes that nothing uses any more leave this browser. */
 const tidy = () => sweep(st).forEach(dropFile);
 
@@ -356,8 +370,8 @@ const finish = (n, text, link) => { inbox.done.set(noteKey(n), { text, link }); 
 const N = {
   opennotes: () => { const el = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', className: 'fam-hide', id: 'notes-file' }); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1; document.getElementById('notes-file')?.remove(); document.body.append(el); el.onchange = () => { const f = el.files[0]; el.remove(); if (f) openNotes(f); }; el.oncancel = () => el.remove(); el.click(); },
   notequote: (d) => { const n = inNote(d); if (n) once(n, () => { const drafts = st.quotes.filter((q) => q.state === 'draft');
-    const add = async (make, x) => { const k = await takeNote(n); if (!k) return; const q = make(), l = { ...lineFrom(k, uid('l'), x.words.trim()), ...(x.item ? (({ id, name, option, ...it }) => it)(lineOf(x.item, parse(x.qty) / f(find('items', x.item).unit))) : {}) }; section(q, n.place || q.sections[0]?.name || 'Work').lines.push(l); lastQuote = q.id; finish(n, `In quote ${q.no}${x.item ? '' : ', with no price yet'}`, `quote/${q.id}`); };
-    ask('Add to a quote', [['quote', 'Which quote?', drafts.some((q) => q.id === lastQuote) ? lastQuote : 'new', [['new', 'A new quote'], ...drafts.map((q) => [q.id, `${q.no}, ${cl(q).name}: ${q.title}`])]], ['words', 'What the client reads', noteName(n)], ['item', 'Price', '', [['', 'No price yet'], ...itemOpts()]], ['qty', 'How much, if you chose a price', '', 'num']], (x) => {
+    const add = async (make, x) => { const k = await takeNote(n); if (!k) return; const q = make(), l = { ...lineFrom(k, uid('l'), oneLine(x.words)), ...(x.item ? (({ id, name, option, ...it }) => it)(lineOf(x.item, parse(x.qty) / f(find('items', x.item).unit))) : {}) }; section(q, n.place || q.sections[0]?.name || 'Work').lines.push(l); lastQuote = q.id; finish(n, `In quote ${q.no}${x.item ? '' : ', with no price yet'}`, `quote/${q.id}`); };
+    ask('Add to a quote', [['quote', 'Which quote?', drafts.some((q) => q.id === lastQuote) ? lastQuote : 'new', [['new', 'A new quote'], ...drafts.map((q) => [q.id, `${q.no}, ${cl(q).name}: ${q.title}`])]], ['words', 'What the client reads', clientWords(n), 'words'], ['item', 'Price', '', [['', 'No price yet'], ...itemOpts()]], ['qty', 'How much, if you chose a price', '', 'num']], (x) => {
       if (x.item && !(parse(x.qty) > 0)) return 'Type how much, or choose “No price yet”.';
       if (x.quote !== 'new') { add(() => find('quotes', x.quote), x); return false; }
       setTimeout(() => ask('New quote', clientFields(), (y) => { const bad = badClient(y); if (bad) return bad; add(() => { const q = blankQuote(uid('q'), clientOf(y), y.title.trim(), null, n.place || 'Work'); st.quotes.unshift(q); return q; }, x); return false; }, { save: 'Make the quote' })); return false;
@@ -384,7 +398,7 @@ const A = {
   addpoint: (d) => { const w = find('walks', d.w), c = w.caps.find((x) => x.id === d.id); if (locked(find('quotes', w.quoteId))) return; ask('Add a point', [['text', 'What must be done?', ''], ['area', 'Where', c?.area ?? area[w.id] ?? w.areas[0], w.areas.map((a) => [a, a])]], (x) => { if (!x.text.trim()) return 'Say what must be done.'; touched(find('quotes', w.quoteId)); w.points.push({ id: uid('p'), capId: c?.id ?? null, area: x.area, text: x.text.trim(), said: '', give: [], state: 'open', by: 'you' }); }, { save: 'Add' }); },
   price: (d) => { priceIt(d, W(d).p.give); draw(); },
   size: (d) => { const { p } = W(d), at = p.give.findIndex((g) => g[1] == null), it = find('items', p.give[at][0]); const two = it.unit === 'm2'; ask(p.text, two ? [['a', `Length, ${us() ? 'ft' : 'm'}`, '', 'num'], ['b', `Width, ${us() ? 'ft' : 'm'}`, '', 'num']] : [['a', `How much (${unitName(it.unit)})`, '', 'num']], (x) => { const n = parse(x.a) * (two ? parse(x.b) : 1); if (!(n > 0)) return 'Type the size.'; p.give[at][1] = n / f(it.unit); }, { intro: `<p class="fam-soft">${esc(p.need ?? '')}</p>` }); },
-  pick: (d) => { const { p } = W(d); ask(p.text, [['item', 'From your price list', '', itemOpts()], ['qty', 'How much', '1', 'num'], ['option', 'Extra: the client chooses', false, 'check']], (x) => { const n = parse(x.qty); if (!(n > 0)) return 'Add how much.'; p.option = !!x.option; priceIt(d, [[x.item, n / f(find('items', x.item).unit)]]); const l = lines(W(d).q).find((y) => y.id === p.lineIds?.[0]); if (l) l.name = p.text; }, { save: 'Add to quote', intro: `<p class="fam-soft fam-small">Use ${us() ? 'feet' : 'metres'}, square ${us() ? 'feet' : 'metres'}, or a count.</p>` }); },
+  pick: (d) => { const { p } = W(d), got = p.note && find('notes', p.note); ask(p.text, [...(got ? [['words', 'What the client reads', clientWords(got) || p.text, 'words']] : []), ['item', 'From your price list', '', itemOpts()], ['qty', 'How much', '1', 'num'], ['option', 'Extra: the client chooses', false, 'check']], (x) => { const n = parse(x.qty); if (!(n > 0)) return 'Add how much.'; p.option = !!x.option; priceIt(d, [[x.item, n / f(find('items', x.item).unit)]]); const l = lines(W(d).q).find((y) => y.id === p.lineIds?.[0]); if (l) l.name = (got && oneLine(x.words)) || p.text; }, { save: 'Add to quote', intro: `<p class="fam-soft fam-small">Use ${us() ? 'feet' : 'metres'}, square ${us() ? 'feet' : 'metres'}, or a count.</p>` }); },
   mark: (d) => { setPoint(d, d.v); draw(); },
   undo: (d) => { const { p, q } = W(d); if (locked(q)) return; touched(q); if (p.lineIds) q.sections.forEach((s) => { s.lines = s.lines.filter((l) => !p.lineIds.includes(l.id)); }); p.lineIds = null; p.state = 'open'; draw(); },
   ...N,
