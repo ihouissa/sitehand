@@ -72,6 +72,12 @@ export function claim(job, i, settings) {
   return { ...now, rows, taxRate: set.tax, taxName: set.taxName, waiting: job.changes.filter((x) => x.state === 'wait').map(({ id, name, amount }) => ({ id, name, amount })), before, due, tax, total: cents(due + tax), contract: cents(sum(rows, (r) => r.value)), work: month(false), changes: month(true), kept: cents(now.held - was.held) };
 }
 
+/** The 7 days, Monday first, of the week that `day` is in. `shift` moves by whole weeks. A day is text, like 2026-12-28. */
+export function weekDays(day, shift = 0) {
+  const one = 864e5, t = Date.parse(`${day}T00:00Z`), monday = t + (shift * 7 - ((new Date(t).getUTCDay() + 6) % 7)) * one;
+  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * one).toISOString().slice(0, 10));
+}
+
 /** A sent claim is kept whole, with its tax and the changes of that day. */
 export function sendClaim(job, i, settings) { const c = job.claims[i]; c.saved = structuredClone(claim(job, i, settings)); c.state = 'sent'; }
 

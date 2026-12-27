@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, freeze } from './calc.js';
+import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, freeze, weekDays } from './calc.js';
 import { sample, defaults, make, items } from './data.js';
 const nz = defaults('nz');
 const q = (lines, o = {}) => ({ sections: [{ lines }], ...o });
@@ -33,6 +33,12 @@ test('sample data is sound', () => {
   for (const p of s.walks[0].points) { assert.ok(s.walks[0].caps.some((c) => c.id === p.capId && c.text.includes(p.said)), p.id); for (const [k] of p.give) assert.ok(ids.has(k)); }
 });
 test('sample visits fall on the right local days', () => { const s = sample('nz'), d = new Date(`${s.visits[0].day}T12:00`), now = new Date(); assert.equal(d.getDay(), 1); assert.equal(new Date(`${s.visits.at(-1).day}T12:00`).toDateString(), now.toDateString()); });
+test('a week starts on Monday, and moves by whole weeks', () => {
+  const week = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+  for (const d of week) assert.deepEqual(weekDays(d), week, d);
+  assert.deepEqual(weekDays('2026-12-27', 1), week, 'from a Sunday, over the new year'); assert.deepEqual(weekDays('2027-01-04', -1), week);
+  assert.deepEqual(weekDays('2028-02-28').slice(0, 3), ['2028-02-28', '2028-02-29', '2028-03-01'], 'a leap year');
+});
 test('the US sample has no metres in it', () => { const s = JSON.stringify({ ...sample('us'), items: [], quotes: [] }); assert.ok(!/metre|\d m²|\d m\b/.test(s)); const g = sample('us').walks[0].points.find((p) => p.id === 'p6').give[0][1]; assert.ok(Math.abs(g * 10.76391 - 256) < 1e-6); });
 test('this month: work and changes, less money kept back, is the claim', () => {
   const c = claim(sample('nz').jobs[0], 1, nz); assert.equal(c.work, 12090); assert.equal(c.changes, 1850); assert.equal(c.kept, 697);

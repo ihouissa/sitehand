@@ -8,7 +8,9 @@ An accepted quote becomes a job. Nothing is typed twice.
 Tick what is done. You also see what is **not** part of the job. When all is ticked, press **Finish the job**.
 
 ## Visits
-Press **Pick a day** or **Add a visit**, and choose who goes. The app tells you if that person already has another job that day. **Schedule** shows the week.
+Press **Pick a day** or **Add a visit**, and choose who goes. The app tells you if that person already has another job that day.
+
+**Schedule** shows one week. Use the arrows for the week before or after, and **This week** to come back. It also says how many visits come later than the week you see.
 
 ## Time
 Press **Start the clock**, or **Type hours**. You see the real hours next to the quoted hours.
