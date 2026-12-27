@@ -13,6 +13,22 @@ Your browser asks if it may use the microphone. It allows this only on `localhos
 
 Recordings stay in this browser. A file can be up to 200 MB. Sitehand does not turn speech into words yet.
 
+## Open notes from Barrow
+[Barrow](https://github.com/ihouissa/barrow) is for notes on a building site. Somebody can send you notes from it as one file, with the photos.
+
+1. In **Walks** or **Quotes**, press **Open notes** and choose the file.
+2. For each note, choose:
+
+| Choice | What happens |
+|---|---|
+| **Add to a quote** | It becomes a line in a new quote or one that is not sent. Choose a price from your price list, or leave it with "No price" and add the price later |
+| **Walk point** | It becomes an open point in a walk-through. The quote waits until you deal with it |
+| **Leave out** | It goes nowhere |
+
+The line keeps the note. Press the line to read the note and see its photos. **The client sees a photo only when you choose "Show photo to the client"** there.
+
+Sitehand checks the whole file first. A file that is damaged, too big or not a file with notes changes nothing. When you open the same note a second time, the app says where you already have it, and asks before it adds it again.
+
 ## Deal with each point
 Press **Deal with … things**.
 

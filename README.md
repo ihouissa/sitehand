@@ -27,6 +27,7 @@
 
 ## What it does
 - **Records a visit:** talk, film, take photos, add files and notes, room by room.
+- **Takes notes from the site:** open a file with notes and photos from [Barrow](https://github.com/ihouissa/barrow), and turn each one into a line of a quote.
 - **Forgets nothing:** each point goes in the quote, is marked "not included", becomes a question for the client, or needs no work. The quote cannot go out before that.
 - **Makes the quote** from your own price list, for any trade. The client can add extras and accept with their name.
 - **Runs the job:** work list, visits, hours, costs, and changes with the name of the person who said yes.

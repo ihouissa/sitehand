@@ -53,6 +53,7 @@ export function sendClaim(job, i, settings) { const c = job.claims[i]; c.saved =
 
 /** Data from before quotes kept their own rates: give each sent thing the rates of now, once. */
 export function freeze(state) {
+  state.notes ??= [];
   for (const q of state.quotes) if (q.state !== 'draft') q.rates ??= keep(state.set);
   for (const j of state.jobs) {
     if (j.net != null) j.rates ??= keep(ratesOf(state.quotes.find((q) => q.id === j.quoteId), state.set));

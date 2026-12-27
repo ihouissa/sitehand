@@ -1,7 +1,7 @@
 // The price builder for an app without React: it gives HTML as text, with the classes of family.css. MIT licence.
 //   const b = priceBuilder({ symbol: '$' });
 //   page.innerHTML = b.lines(estimate, rates, { tools: (part) => '<button …>' }) + b.price(estimate, rates) + b.yours(estimate, rates);
-//   onPrice(page, { line: ({ id }) => …, own: (n) => …, useWorked: () => … });
+//   onPrice(page, { line: ({ id }) => …, own: (n) => …, useWorked: () => …, draw: () => … });
 import { totals } from './price.js';
 import { viewer } from './price-view.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -14,17 +14,18 @@ export function priceBuilder(options) {
   const note = (icon, tone, body) => `<div class="fam-note" data-tone="${tone}">${icon}<div>${body}</div></div>`;
   return {
     ...v,
-    /** The parts with their lines. locked: nothing can be opened. tools(part): your own buttons under a part. heading: 'h2' or 'h3'. */
-    lines(est, set, { locked = false, tools, heading: H = 'h2' } = {}) {
+    /** The parts with their lines. locked: nothing can be opened. tools(part): your own buttons under a part. heading: 'h2' or 'h3'. mark(line): your own HTML after the name. */
+    lines(est, set, { locked = false, tools, mark, heading: H = 'h2' } = {}) {
       const t = totals(est, set);
-      const row = (r) => { const inside = `<span class="fam-price-name">${esc(r.l.name)}${r.extra ? ` <span class="fam-tag">${w.priceExtra}</span>` : ''}</span><span class="fam-price-amount">${r.lack === 'amount' ? '' : esc(v.amount(r.l))}</span><span class="fam-price-from">${esc(v.from(r.l, r))}</span><b class="fam-price-sell">${r.ready ? esc(v.cash(r.sell)) : `<span class="fam-state" data-tone="soon">${BELL}<span>${r.lack === 'amount' ? w.priceSize : w.priceNone}</span></span>`}</b>`;
+      const row = (r) => { const inside = `<span class="fam-price-name">${esc(r.l.name)}${r.extra ? ` <span class="fam-tag">${w.priceExtra}</span>` : ''}${mark?.(r.l) ?? ''}</span><span class="fam-price-amount">${r.lack === 'amount' ? '' : esc(v.amount(r.l))}</span><span class="fam-price-from">${esc(v.from(r.l, r))}</span><b class="fam-price-sell">${r.ready ? esc(v.cash(r.sell)) : `<span class="fam-state" data-tone="soon">${BELL}<span>${r.lack === 'amount' ? w.priceSize : w.priceNone}</span></span>`}</b>`;
         return `<li>${locked ? `<div class="fam-price-line">${inside}</div>` : `<button type="button" class="fam-price-line" data-price="line" data-id="${esc(r.id)}">${inside}</button>`}</li>`; };
       return `<div class="fam-price"><div class="fam-price-head" aria-hidden="true"><span>${w.priceWork}</span><span>${w.priceAmount}</span><span>${w.priceFrom}</span><span>${w.priceCol}</span></div>${t.parts.map((p) => `<section role="group" aria-label="${esc(p.name)}"><div class="fam-price-part"><${H}>${esc(p.name)}</${H}>${p.rows.length && p.rows.every((r) => r.extra) ? '' : `<span>${esc(v.cash(p.sell))}</span>`}</div>${p.rows.length ? `<ul>${p.rows.map(row).join('')}</ul>` : `<p class="fam-soft fam-small">${w.priceNoWork}</p>`}${tools ? `<div class="fam-line fam-price-tools">${tools(p)}</div>` : ''}</section>`).join('')}</div>`;
     },
-    /** What the client pays, with a field for your own price. more: HTML at the end of the box. */
-    price(est, set, { locked = false, more = '' } = {}) {
+    /** What the client pays, with a field for your own price. more: HTML at the end of the box.
+        More than one box on a page: give each its own `id`. onPrice then tells you which one, as `box`. */
+    price(est, set, { locked = false, more = '', id = 'price-own' } = {}) {
       const t = totals(est, set), gaps = v.gaps(t);
-      return `<section class="fam-card fam-price-box" role="group" aria-label="${w.priceClient}"><p class="fam-soft">${w.priceClient}</p><p class="fam-figure">${esc(v.cash(t.total))}</p>${gaps.length ? note(BELL, 'soon', `<b>${w.priceNotAll}</b>${gaps.map((g) => `<br>${g}`).join('')}`) : ''}${locked ? '' : `<div class="fam-field"><label class="fam-label" for="price-own">${w.priceOwn}</label><input class="fam-input fam-price-own" id="price-own" inputmode="decimal" autocomplete="off" data-price="own" value="${v.plain(t.net)}"></div>${t.adjust ? `<button type="button" class="fam-btn" data-kind="quiet" data-price="useWorked">${w.priceUse}</button>` : ''}`}${facts(v.client(t, ''))}${more}</section>`;
+      return `<section class="fam-card fam-price-box" role="group" aria-label="${w.priceClient}"><p class="fam-soft">${w.priceClient}</p><p class="fam-figure">${esc(v.cash(t.total))}</p>${gaps.length ? note(BELL, 'soon', `<b>${w.priceNotAll}</b>${gaps.map((g) => `<br>${g}`).join('')}`) : ''}${locked ? '' : `<div class="fam-field"><label class="fam-label" for="${esc(id)}">${w.priceOwn}</label><input class="fam-input fam-price-own" id="${esc(id)}" inputmode="decimal" autocomplete="off" data-price="own" data-box="${esc(id)}" value="${v.plain(t.net)}"></div>${t.adjust ? `<button type="button" class="fam-btn" data-kind="quiet" data-price="useWorked" data-box="${esc(id)}">${w.priceUse}</button>` : ''}`}${facts(v.client(t, ''))}${more}</section>`;
     },
     /** What is left for you. Never show it to a client. */
     yours(est, set, { more = '' } = {}) {
@@ -40,8 +41,14 @@ export function priceBuilder(options) {
     live(form, l, set) { const out = form.querySelector('.fam-price-live'), show = () => { const r = v.read(Object.fromEntries(new FormData(form)), { ...l, name: l.name || '-' }); out.textContent = r.problem ?? v.sums(r.line, set); }; form.addEventListener('input', show); },
   };
 }
-/** Calls your functions when a person uses the builder. root can stay when you draw the page again. on: { line({id}), own(number), useWorked() } */
+/** Calls your functions when a person uses the builder. root can stay when you draw the page again.
+    on: { line({ id }), own(number, { box }), useWorked({ box }), draw() }
+    A click on a button also ends the typing in the price field. So own() comes at once, before the click, and must only keep the number.
+    Draw the page in draw(): it comes when the click is over, so the button does not move away under the finger. */
 export function onPrice(root, on) {
+  const page = root.ownerDocument; let pressed = false, waiting = false;
+  const after = () => setTimeout(() => { pressed = false; if (waiting) { waiting = false; on.draw?.(); } });
+  page.addEventListener('mousedown', () => { pressed = true; }, true); for (const e of ['mouseup', 'dragend', 'pointercancel']) page.addEventListener(e, after, true);
   root.addEventListener('click', (e) => { const b = e.target.closest('button[data-price]'); if (b && root.contains(b) && !b.disabled) on[b.dataset.price]?.(b.dataset); });
-  root.addEventListener('change', (e) => { if (e.target.dataset?.price !== 'own') return; const t = e.target.value.replace(/[^\d.\-]/g, ''), n = Number(t); on.own?.(t !== '' && Number.isFinite(n) && n >= 0 ? n : null); });
+  root.addEventListener('change', (e) => { if (e.target.dataset?.price !== 'own') return; const t = e.target.value.replace(/[^\d.\-]/g, ''), n = Number(t); on.own?.(t !== '' && Number.isFinite(n) && n >= 0 ? n : null, e.target.dataset); waiting = true; if (!pressed) after(); });
 }

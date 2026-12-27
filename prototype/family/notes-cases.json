@@ -1,0 +1,1479 @@
+{
+ "about": "Good and bad files with notes. Every reader must take the first kind and refuse the second kind with this code.",
+ "version": 1,
+ "cases": [
+  {
+   "name": "a full note",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "The wall is wet.",
+      "voice": {
+       "words": "Bathroom wall has water damage.",
+       "checked": false,
+       "seconds": 6,
+       "sound": "s1"
+      },
+      "place": "Bathroom",
+      "site": "14 Rata Lane",
+      "person": "Joe",
+      "employer": "Example Builders",
+      "urgent": true,
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "s1",
+      "type": "audio/mpeg",
+      "data": "//uQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    ]
+   },
+   "gives": {
+    "notes": 1,
+    "files": 2,
+    "first": {
+     "text": "The wall is wet.",
+     "place": "Bathroom",
+     "site": "14 Rata Lane",
+     "person": "Joe",
+     "employer": "Example Builders",
+     "urgent": true,
+     "photos": [
+      "p1"
+     ],
+     "day": "2026-12-28",
+     "title": ""
+    },
+    "voice": {
+     "words": "Bathroom wall has water damage.",
+     "checked": false,
+     "seconds": 6,
+     "sound": "s1"
+    }
+   }
+  },
+  {
+   "name": "the smallest note",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "Hi"
+     }
+    ],
+    "files": []
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "text": "Hi",
+     "place": "",
+     "photos": [],
+     "urgent": false
+    }
+   }
+  },
+  {
+   "name": "only a photo",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     }
+    ]
+   },
+   "gives": {
+    "notes": 1,
+    "files": 1,
+    "first": {
+     "text": "",
+     "photos": [
+      "p1"
+     ]
+    }
+   }
+  },
+  {
+   "name": "a problem from an inspection",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "goodrepair",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "goodrepair",
+       "kind": "problem",
+       "id": "x.1"
+      },
+      "day": "2026-12-28",
+      "title": "Tap leaks",
+      "place": "Kitchen",
+      "site": "8 Mill Street"
+     }
+    ],
+    "files": []
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "title": "Tap leaks",
+     "site": "8 Mill Street"
+    }
+   }
+  },
+  {
+   "name": "fields that we do not know are left out",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "Hi",
+      "colour": "red",
+      "lat": 1.5
+     }
+    ],
+    "files": [],
+    "extra": 1
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "text": "Hi"
+    },
+    "without": [
+     "colour",
+     "lat"
+    ]
+   }
+  },
+  {
+   "name": "HTML stays plain text",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "<img src=x onerror=alert(1)>",
+      "place": "<b>Bath</b>"
+     }
+    ],
+    "files": []
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "text": "<img src=x onerror=alert(1)>",
+     "place": "<b>Bath</b>"
+    }
+   }
+  },
+  {
+   "name": "hidden letters go out, line ends stay",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "One\r\ntwo‮\u0000​ three "
+     }
+    ],
+    "files": []
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "text": "One\ntwo three"
+    }
+   }
+  },
+  {
+   "name": "Arabic",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "جدار الحمّام مبلل"
+     }
+    ],
+    "files": []
+   },
+   "gives": {
+    "notes": 1,
+    "files": 0,
+    "first": {
+     "text": "جدار الحمّام مبلل"
+    }
+   }
+  },
+  {
+   "name": "another kind of file",
+   "file": {
+    "format": "allhandsbuild-estimate",
+    "version": 1
+   },
+   "refused": "kind"
+  },
+  {
+   "name": "a list",
+   "file": [
+    1,
+    2
+   ],
+   "refused": "kind"
+  },
+  {
+   "name": "nothing",
+   "file": null,
+   "refused": "kind"
+  },
+  {
+   "name": "a newer version",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 2,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "newer"
+  },
+  {
+   "name": "no version",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": "1",
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "no notes",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [],
+    "files": []
+   },
+   "refused": "empty"
+  },
+  {
+   "name": "notes is not a list",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": {
+     "0": 1
+    },
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "a note that is not a note",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     null
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "an empty note",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "only hidden letters",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "​ ‮"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "no day",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "a day that does not exist",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-02-30",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "no origin",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "an origin with code in it",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "\"><script>"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "an unknown kind",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "spell",
+       "id": "1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "the same note twice",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "y"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "text that is a number",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": 5
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "text that is too long",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "too many notes",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n0"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n2"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n3"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n4"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n5"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n6"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n7"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n8"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n9"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n10"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n11"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n12"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n13"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n14"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n15"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n16"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n17"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n18"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n19"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n20"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n21"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n22"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n23"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n24"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n25"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n26"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n27"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n28"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n29"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n30"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n31"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n32"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n33"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n34"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n35"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n36"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n37"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n38"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n39"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n40"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n41"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n42"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n43"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n44"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n45"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n46"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n47"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n48"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n49"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     },
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n50"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": []
+   },
+   "refused": "many"
+  },
+  {
+   "name": "too many photos on one note",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p0",
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8",
+       "p9",
+       "p10"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p0",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p2",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p3",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p4",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p5",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p6",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p7",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p8",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p9",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     },
+     {
+      "id": "p10",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     }
+    ]
+   },
+   "refused": "many"
+  },
+  {
+   "name": "a photo that is not there",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": []
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "a photo used twice",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x",
+      "photos": [
+       "p1",
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     }
+    ]
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "a photo that no note uses",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "text": "x"
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     }
+    ]
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "a web page that says it is a photo",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "PGh0bWw+PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="
+     }
+    ]
+   },
+   "refused": "media"
+  },
+  {
+   "name": "a drawing with code (SVG)",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/svg+xml",
+      "data": "PHN2ZyBvbmxvYWQ9ImFsZXJ0KDEpIi8+"
+     }
+    ]
+   },
+   "refused": "media"
+  },
+  {
+   "name": "a PNG that says it is a JPEG",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/jpeg",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPYkGAARAwQCgAlDgUBU5bxwAAAAABJRU5ErkJggg=="
+     }
+    ]
+   },
+   "refused": "media"
+  },
+  {
+   "name": "a small file that opens as a giant picture",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAA6mAAAOpgCAIAAAAPsOIVAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC"
+     }
+    ]
+   },
+   "refused": "media"
+  },
+  {
+   "name": "a sound as a photo",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "audio/mpeg",
+      "data": "//uQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+     }
+    ]
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "photo data that is not base64",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png",
+      "data": "abc$"
+     }
+    ]
+   },
+   "refused": "broken"
+  },
+  {
+   "name": "photo data that is missing",
+   "file": {
+    "format": "allhandsbuild-notes",
+    "version": 1,
+    "app": "barrow",
+    "made": "2026-12-28T09:30:00.000Z",
+    "notes": [
+     {
+      "from": {
+       "app": "barrow",
+       "kind": "note",
+       "id": "n1"
+      },
+      "day": "2026-12-28",
+      "photos": [
+       "p1"
+      ]
+     }
+    ],
+    "files": [
+     {
+      "id": "p1",
+      "type": "image/png"
+     }
+    ]
+   },
+   "refused": "broken"
+  }
+ ]
+}

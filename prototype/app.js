@@ -3,6 +3,8 @@ import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents
 import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
+import { readNotes, noteKey, noteName, LIMITS } from './family/notes.js';
+import { placesOf, keepNote, lineFrom, pointFrom, sweep, wordsOf } from './incoming.js';
 
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toasts = document.getElementById('toasts');
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -70,6 +72,8 @@ const silentIn = (w) => w.caps.filter((c) => !c.seen && !w.points.some((p) => p.
 const todo = (w) => open(w).length + silentIn(w).length;
 const waiting = () => st.walks.reduce((n, w) => n + todo(w), 0);
 /** `shown` is a day in the week that Schedule shows. Null is this week. */
+/** The file with notes that is open now: { app, notes, files, done }. It is only in memory. Nothing is saved before a person chooses. */
+let inbox = null, lastQuote = '';
 let tab = {}, area = {}, shown = null, recording = null, clock = null, toastTimer = null;
 
 /** The frame: menu at the side, or at the bottom of a phone with 5 items. */
@@ -116,7 +120,15 @@ const V = {
       <section>${title('Waiting for an answer')}${list(sent.map((q) => go(`quote/${q.id}`, cl(q).name, `${esc(q.title)}. Sent ${q.day ? date(q.day) : q.sentOn}`, '', cash(sums(q, st.set).total))), 'No quotes are waiting.', true)}</section></div></div><section class="sh-desk">${title('This week')}${week()}</section>`,
     { text: `<span class="fam-line"><span class="sh-phone">${logo('symbol')}</span>${company} ${tag('Demo')}</span>`, act: btn('New walk-through', 'data-act="newwalk"', { k: 'main', icon: 'walks' }) });
   },
-  walks: () => page('walks', 'Walk-throughs', list(st.walks.map((w) => go(`walk/${w.id}`, cl(w).name, esc(w.title), todo(w) ? state('soon', `${todo(w)} to deal with`) : w.caps.length ? state('done', 'All dealt with') : state('wait', 'Not started'), plural(w.caps.length, 'recording'), thumb({ id: w.quoteId, walkId: w.id }))), 'No walk-throughs yet.'), { act: btn('New walk-through', 'data-act="newwalk"', { k: 'main', icon: 'walks' }) }),
+  walks: () => page('walks', 'Walk-throughs', list(st.walks.map((w) => go(`walk/${w.id}`, cl(w).name, esc(w.title), todo(w) ? state('soon', `${todo(w)} to deal with`) : w.caps.length ? state('done', 'All dealt with') : state('wait', 'Not started'), plural(w.caps.length, 'recording'), thumb({ id: w.quoteId, walkId: w.id }))), 'No walk-throughs yet.'), { act: btn('Open notes', 'data-act="opennotes"', { icon: 'file' }) + btn('New walk-through', 'data-act="newwalk"', { k: 'main', icon: 'walks' }) }),
+  open() {
+    if (!inbox) return page('walks', 'Notes from another app', `<div class="fam-empty">${I.file}<h3>No file is open</h3><p>Open a file with notes. In Barrow, press Send in Notes to make one.</p></div>`, { back: ['walks', 'Walk-throughs'], act: btn('Open notes', 'data-act="opennotes"', { k: 'main', icon: 'file' }) });
+    const src = (id) => `src="${inbox.files.get(id).url}"`, left = inbox.notes.filter((n) => !inbox.done.has(noteKey(n))).length;
+    const card = (n, i) => { const done = inbox.done.get(noteKey(n)), d = `data-i="${i}"`, p = placesOf(st, n), had = p.quotes.length + p.walks.length;
+      if (done) return `<section class="fam-card" aria-label="Note ${i + 1}"><p class="sh-lines">${esc(noteName(n) || 'A photo')}</p><div class="sh-row" style="align-items:center">${done.link ? state('done', esc(done.text)) : state('wait', 'Left out', 'out')}${done.link ? btn('Open', `data-to="${done.link}"`) : btn('Undo', `data-act="noteback" ${d}`, { k: 'quiet', icon: 'undo' })}</div></section>`;
+      return `<section class="fam-card" aria-label="Note ${i + 1}">${noteHtml(n, src)}${had ? note(`<b>You already have this note</b><span>In ${esc(whereText(p))}.</span>`) : ''}<div class="fam-decide">${btn('Add to a quote', `data-act="notequote" ${d}`, { k: inbox.notes.findIndex((x) => !inbox.done.has(noteKey(x))) === i ? 'main' : '' })}${btn('Walk point', `data-act="notepoint" ${d}`)}${btn('Leave out', `data-act="noteskip" ${d}`)}</div></section>`; };
+    return page('walks', `Notes from ${appName(inbox.app)}`, `<div class="sh-cards">${inbox.notes.map(card).join('')}</div><p class="fam-soft fam-small">The notes are not saved in Sitehand until you add them. When you close this page, open the file again.</p>`, { back: ['walks', 'Walk-throughs'], text: left ? `${plural(left, 'note')} to deal with` : 'All dealt with', act: btn('Open another file', 'data-act="opennotes"', { icon: 'file' }) });
+  },
   walk(id, part) {
     const w = find('walks', id); if (!w) return V.walks();
     if (part === 'check') return V.check(w);
@@ -132,8 +144,8 @@ const V = {
     const label = { priced: ['ok', 'In the quote'], out: ['done', 'Not included', 'out'], ask: ['wait', 'Ask the client', 'ask'], none: ['done', 'Nothing to do'] };
     const card = (p, i) => {
       const c = w.caps.find((x) => x.id === p.capId), bad = p.give.some((g) => g[1] == null), d = `data-w="${w.id}" data-id="${p.id}"`, main = (on) => (i === 0 && on ? 'main' : '');
-      const src = c ? { voice: 'your voice note', video: 'your video', photo: 'your photo', file: 'your file', note: 'your note' }[c.kind] : 'you';
-      return `<section class="fam-card" data-point="${p.id}" aria-label="${esc(p.text)}"><p class="fam-by">${p.by === 'ai' ? `${I.ai}Suggested by AI (sample). From ${src}` : `${I.note}You added this. From ${src}`}</p><div class="sh-row"><h2 style="font-size:var(--fam-text-large)">${esc(p.text)}</h2>${tag(esc(p.area))}</div>${p.said ? `<p class="sh-quoted">“${esc(p.said)}”</p>` : ''}
+      const src = c ? { voice: 'your voice note', video: 'your video', photo: 'your photo', file: 'your file', note: 'your note', sent: 'a note' }[c.kind] : 'you', got = p.note && find('notes', p.note);
+      return `<section class="fam-card" data-point="${p.id}" aria-label="${esc(p.text)}"><p class="fam-by">${p.by === 'ai' ? `${I.ai}Suggested by AI (sample). From ${src}` : got ? `${I.note}From ${appName(got.from.app)}, by ${esc(got.person || 'somebody')}` : `${I.note}You added this. From ${src}`}</p><div class="sh-row"><h2 style="font-size:var(--fam-text-large)">${esc(p.text)}</h2>${tag(esc(p.area))}</div>${p.said ? `<p class="sh-quoted">“${esc(p.said)}”</p>` : ''}${got ? photosHtml(got) : ''}
         ${p.give.length ? facts(p.give.map(([k, n]) => { const it = find('items', k), l = { ...it, qty: n }; return [`${esc(it.name)}<br><span class="fam-small">${qtyText(l)}${p.option ? ', extra' : ''}</span>`, n == null ? 'No size yet' : cash(lineSum(l, st.set).sell)]; })) : ''}
         ${p.need && bad ? note(`<b>${esc(p.need)}</b>`) : ''}
         <div class="fam-decide sh-decide">${p.give.length ? btn(bad ? 'Add the size' : 'Add to quote', `data-act="${bad ? 'size' : 'price'}" ${d}`, { k: main(true), icon: bad ? 'measure' : 'check' }) : btn('Choose from price list', `data-act="pick" ${d}`, { k: main(!p.hint), icon: 'prices' })}
@@ -146,13 +158,13 @@ const V = {
       <section>${title('Done')}${list(w.points.filter((p) => p.state !== 'open').map((p) => `<li class="fam-row" style="grid-template-columns:minmax(0,1fr) auto"><span class="sh-tight"><b>${esc(p.text)}</b>${state(...label[p.state])}</span>${btn('Undo', `data-act="undo" data-w="${w.id}" data-id="${p.id}" aria-label="Undo: ${esc(p.text)}"`, { k: 'quiet', icon: 'undo' })}</li>`), 'Points you deal with move here.')}</section></div>`,
     { back: [`walk/${w.id}`, esc(w.title)], text: `${done} of ${w.points.length} points done${silent.length ? `, ${plural(silent.length, 'recording')} to look at` : ''}. You cannot send the quote until this is finished.`, act: btn('Open the quote', `data-to="quote/${w.quoteId}"`, { k: free ? 'main' : '', icon: 'quotes' }) });
   },
-  quotes: () => page('quotes', 'Quotes', list(st.quotes.map((q) => go(`quote/${q.id}`, `${cl(q).name}: ${q.title}`, `Quote ${q.no}. ${kindName(q.kind)}`, qState(q), cash(sums(q, st.set).total), thumb(q))), 'No quotes yet.'), { act: btn('New quote', 'data-act="newquote"', { k: 'main', icon: 'add' }) }),
+  quotes: () => page('quotes', 'Quotes', list(st.quotes.map((q) => go(`quote/${q.id}`, `${cl(q).name}: ${q.title}`, `Quote ${q.no}. ${kindName(q.kind)}`, qState(q), cash(sums(q, st.set).total), thumb(q))), 'No quotes yet.'), { act: btn('Open notes', 'data-act="opennotes"', { icon: 'file' }) + btn('New quote', 'data-act="newquote"', { k: 'main', icon: 'add' }) }),
   quote(id) {
     const q = find('quotes', id); if (!q) return V.quotes();
     const t = sums(q, st.set), w = q.walkId && find('walks', q.walkId), left = w ? todo(w) : 0, at = tab[id] ?? 'build', locked = q.state !== 'draft', d = `data-q="${id}"`;
     const stop = left || !t.complete, why = left ? 'Deal with the walk-through before you send this.' : 'Add some work before you send this.';
     const body = at === 'build' ? `${(left || !t.count) && !locked ? note(`<b>${why}</b>${left ? `<span>${plural(left, 'thing')} ${left === 1 ? 'is' : 'are'} not in this quote yet.</span>` : ''}`) : ''}
-      <div class="fam-two"><div class="fam-stack sh-wide">${pb().lines(q, st.set, { locked, tools: locked ? null : (p) => `${btn('From price list', `data-act="additem" ${d} data-s="${p.id}"`, { icon: 'prices' })}${btn('Measure a room', `data-act="measure" ${d} data-s="${p.id}"`, { icon: 'measure' })}${btn('Own line', `data-act="addown" ${d} data-s="${p.id}"`, { icon: 'add' })}` })}${locked ? '' : `<p>${btn('Add a room, place or stage', `data-act="addsection" ${d}`, { k: 'quiet', icon: 'add' })}</p>`}</div>
+      <div class="fam-two"><div class="fam-stack sh-wide">${pb().lines(q, st.set, { locked, mark: (l) => (l.note ? ` ${tag(`${I.note}Note`)}` : '') + (l.show?.length ? ` ${tag(`${I.photo}For the client`)}` : ''), tools: locked ? null : (p) => `${btn('From price list', `data-act="additem" ${d} data-s="${p.id}"`, { icon: 'prices' })}${btn('Measure a room', `data-act="measure" ${d} data-s="${p.id}"`, { icon: 'measure' })}${btn('Own line', `data-act="addown" ${d} data-s="${p.id}"`, { icon: 'add' })}` })}${locked ? '' : `<p>${btn('Add a room, place or stage', `data-act="addsection" ${d}`, { k: 'quiet', icon: 'add' })}</p>`}</div>
       <div class="fam-stack">${pb().price(q, st.set, { locked })}${pb().yours(q, st.set)}</div></div>`
       : at === 'terms' ? `<div class="fam-stack sh-form"><div class="fam-field"><span class="fam-label">Who is this for?</span>${seg('Who is this for?', [['home', 'Homeowner, landlord', q.kind === 'home', locked], ['builder', 'Main contractor', q.kind === 'builder', locked]], `data-act="kind" ${d}`)}</div>${q.kind === 'home' ? field('dep', 'Deposit, % of the total', num((q.deposit ?? 0) * 100), `inputmode="decimal" data-num="deposit" ${d}`, '', locked) : field('po', 'Their order number', q.po ?? '', `data-text="po" ${d}`, '', locked) + field('ret', 'Money they keep back, %', num((q.retention ?? 0) * 100), `inputmode="decimal" data-num="retention" ${d}`, 'You are paid each month for the work done. They keep this part until the work is proved good.', locked)}</div>`
       : `<div class="sh-paper">${doc(q, false)}</div>`;
@@ -221,11 +233,18 @@ const V = {
       <section class="fam-stack sh-form"><h2>Demo</h2><div class="fam-field"><span class="fam-label">Country</span>${seg('Country', [['nz', 'NZ, metres', !us()], ['us', 'US, feet', us()]], 'data-act="region"')}</div><p class="fam-soft fam-small">People and jobs are made up. Nothing is sent. A change of country starts again and deletes your recordings.</p><div class="fam-line">${btn('Start the demo again', 'data-act="restart"')}<a class="fam-btn" data-kind="quiet" href="painting/">Open the painting example</a></div></section></div></div><p class="fam-line">${logo('wordmark')}<span class="fam-soft fam-small">For any trade, large or small jobs.</span></p>`);
   },
 };
+const appName = (a) => ({ barrow: 'Barrow', goodrepair: 'Goodrepair', sitehand: 'Sitehand' })[a] ?? 'another app';
+const photosHtml = (n, src = (id) => `data-src="${id}"`) => (n.photos.length ? `<div class="sh-photos" ${n.photos.length > 1 ? 'data-many' : ''}>${n.photos.map((id, i) => `<img alt="Photo ${i + 1} of the note" ${src(id)}>`).join('')}</div>` : '');
+/** A note from another app. All of it is text from outside, so all of it goes through esc(). */
+const noteHtml = (n, src = (id) => `data-src="${id}"`) => `<div class="sh-tight"><p class="fam-by">${I.note}${appName(n.from.app)}. ${esc([n.person, n.employer].filter(Boolean).join(', ') || 'No name')}, ${date(n.day)}</p>${n.urgent ? state('soon', 'Urgent') : ''}</div>${n.title ? `<b>${esc(n.title)}</b>` : ''}${n.text ? `<p class="sh-lines" dir="auto">${esc(n.text)}</p>` : ''}${n.voice?.words ? `<p class="sh-quoted sh-lines" dir="auto">“${esc(n.voice.words)}”</p><p class="fam-soft fam-small">${n.voice.checked ? 'Words of a voice note' : 'Words of a voice note, written by a computer'}</p>` : ''}${n.voice?.sound ? `<audio controls preload="metadata" ${src(n.voice.sound)}></audio>` : ''}${photosHtml(n, src)}${n.place || n.site ? `<p class="fam-soft fam-small">${esc([n.place, n.site].filter(Boolean).join(', '))}</p>` : ''}`;
 function capHtml(w, c, brief) {
+  if (c.kind === 'sent') { const n = find('notes', c.note), pts = w.points.filter((p) => p.capId === c.id); return `<div class="sh-cap">${n ? noteHtml(n) : ''}<div class="fam-line"><span class="fam-soft fam-small">${plural(pts.length, 'point')}</span>${btn('Add a point', `data-act="addpoint" data-w="${w.id}" data-id="${c.id}"`, { k: 'quiet', icon: 'add' })}</div></div>`; }
   const kind = { voice: 'Voice', video: 'Video', photo: 'Photo', file: 'File', note: 'Note' }[c.kind], pts = w.points.filter((p) => p.capId === c.id), d = `data-w="${w.id}" data-id="${c.id}"`;
   const media = c.sample ? (c.pic ? `<div class="sh-pic"><svg viewBox="0 0 320 180" role="img" aria-label="Sample picture">${PIC[c.pic]}</svg></div>` : '') : c.kind === 'voice' ? `<audio controls preload="metadata" data-src="${c.id}"></audio>` : c.kind === 'video' ? `<video controls playsinline preload="metadata" data-src="${c.id}"></video>` : c.kind === 'photo' ? `<img alt="${esc(c.text || 'Photo')}" data-src="${c.id}">` : c.kind === 'file' ? `<a data-src="${c.id}" download="${esc(c.name)}">${esc(c.name)}</a>` : '';
   return `<div class="sh-cap" ${brief ? 'style="padding:0"' : ''}><div class="sh-row"><b class="fam-line">${I[{ voice: 'walks', video: 'video', photo: 'photo', file: 'file', note: 'note' }[c.kind]]}${kind}${c.secs ? `, ${mmss(c.secs)}` : ''}</b><span class="fam-soft fam-small">${c.at}${c.sample ? ', sample' : ''}</span></div>${media}${c.text ? `<p>${esc(c.text)}</p>` : ''}${brief ? '' : `<div class="fam-line"><span class="fam-soft fam-small">${pts.length ? plural(pts.length, 'point') : c.seen ? 'No points in it' : 'No points yet'}</span>${btn('Add a point', `data-act="addpoint" ${d}`, { k: 'quiet', icon: 'add' })}${c.sample ? '' : btn('Delete', `data-act="delcap" ${d}`, { k: 'quiet', icon: 'remove' })}</div>`}</div>`;
 }
+/** Photos of a line that somebody chose for the client. */
+const shownHtml = (l) => (l.show?.length ? `<span class="sh-shown">${l.show.map((id) => `<img alt="Photo: ${esc(l.name)}" data-src="${id}">`).join('')}</span>` : '');
 /** The quote as the client gets it: their photo first, then plain words, extras and one price. */
 function doc(q, live) {
   const picks = live ? q.picks : [], t = sums(q, st.set, picks), w = q.walkId && find('walks', q.walkId), pts = (s) => (w ? w.points.filter((p) => p.state === s) : []), b = q.kind === 'builder', extras = lines(q).filter((l) => l.option), yes = q.state === 'yes';
@@ -233,9 +252,9 @@ function doc(q, live) {
   const price = (l) => { const c = lineSum(l, t.rates); return c.ready ? cash(c.sell) : 'No size yet'; };
   return `<article data-paper><p style="margin-bottom:12px">${company}</p>${h || `<h1 ${live ? 'tabindex="-1"' : ''}>${esc(q.title)}</h1>`}
     <div class="fam-doc-cols"><div><p>For ${esc(cl(q).name)}, ${esc(cl(q).where)}<br><span class="fam-soft">Quote ${q.no}, ${dayPlus(q.day, 0)}${b && q.po ? `. Order number ${esc(q.po)}` : ''}</span></p>
-      ${q.sections.filter((s) => s.lines.some((l) => !l.option)).map((s) => part(esc(s.name), `<table class="fam-table"><thead class="fam-hide"><tr><th>Work</th><th>Price</th></tr></thead><tbody>${s.lines.filter((l) => !l.option).map((l) => `<tr><td>${esc(workName(l))}</td><td class="end">${price(l)}</td></tr>`).join('')}</tbody></table>`)).join('')}
+      ${q.sections.filter((s) => s.lines.some((l) => !l.option)).map((s) => part(esc(s.name), `<table class="fam-table"><thead class="fam-hide"><tr><th>Work</th><th>Price</th></tr></thead><tbody>${s.lines.filter((l) => !l.option).map((l) => `<tr><td>${esc(workName(l))}${shownHtml(l)}</td><td class="end">${price(l)}</td></tr>`).join('')}</tbody></table>`)).join('')}
       ${q.adjust ? part(q.adjust < 0 ? 'Discount' : 'Other costs', `<table class="fam-table"><tbody><tr><td>${q.adjust < 0 ? 'Taken off the price' : 'Added to the price'}</td><td class="end">${cash(q.adjust)}</td></tr></tbody></table>`) : ''}
-      ${extras.length ? part('You can add', extras.map((l) => { const on = picks.includes(l.id); return live && q.state === 'sent' ? `<label class="fam-extra"><input class="fam-check" type="checkbox" data-pick="${l.id}" data-q="${q.id}" ${on ? 'checked' : ''}><span>${esc(workName(l))}</span><span>${price(l)}</span></label>` : `<div class="fam-extra" style="cursor:auto"><span>${esc(workName(l))}</span>${on ? state('ok', 'Added') : ''}<span>${price(l)}</span></div>`; }).join('')) : ''}
+      ${extras.length ? part('You can add', extras.map((l) => { const on = picks.includes(l.id); return live && q.state === 'sent' ? `<label class="fam-extra"><input class="fam-check" type="checkbox" data-pick="${l.id}" data-q="${q.id}" ${on ? 'checked' : ''}><span>${esc(workName(l))}${shownHtml(l)}</span><span>${price(l)}</span></label>` : `<div class="fam-extra" style="cursor:auto"><span>${esc(workName(l))}${shownHtml(l)}</span>${on ? state('ok', 'Added') : ''}<span>${price(l)}</span></div>`; }).join('')) : ''}
       ${pts('out').length ? part('Not included', `<ul>${pts('out').map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>`) : ''}${pts('ask').length ? part('Please tell us', `<ul>${pts('ask').map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>`) : ''}</div>
       <aside class="fam-card" aria-label="Total"><p class="fam-soft">Total</p><p class="fam-figure" data-total aria-live="polite">${st.set.cur.slice(0, 2)}${full(t.total)}</p>${facts([['Before tax', full(t.net)], [`${t.rates.taxName}, ${num(t.rates.tax * 100)}%`, full(t.tax)], ...(!b && t.deposit ? [['To pay now', full(t.deposit)], ['At the end', full(cents(t.total - t.deposit))]] : [])])}<p class="fam-soft fam-small">${b ? `Paid monthly for work done${q.retention ? `, ${num(q.retention * 100)}% kept back` : ''}. ` : ''}Good until ${dayPlus(q.day, 30)}.</p>
       ${live ? (yes ? `<p class="fam-decided" role="status">${I.check}Accepted. Thank you, ${esc(q.signed)}</p>${btn('Back to your side: open the job', `data-to="job/${q.jobId}"`)}` : `<div class="fam-field"><label class="fam-label" for="sign">Type your name to accept</label><input class="fam-input" id="sign" autocomplete="off" aria-describedby="err"><span class="fam-error" id="err" role="alert"></span></div>${btn('Accept the quote', `data-act="accept" data-q="${q.id}"`, { k: 'main', wide: true })}`) : ''}</aside></div></article>`;
@@ -256,8 +275,10 @@ function draw() {
   const back = (mark && $app.querySelector(mark)) || ((same ? had : last !== null) && $app.querySelector('h1')); if (back) back.focus({ preventScroll: true });
   document.title = `${$app.querySelector('h1')?.textContent ?? 'Demo'} · Sitehand`;
   last = key; save();
-  document.querySelectorAll('[data-src]').forEach(async (el) => { const u = await fileUrl(el.dataset.src); if (u) el[el.tagName === 'A' ? 'href' : 'src'] = u; else el.replaceWith('This file is not in this browser any more.'); });
+  fill(document);
 }
+/** Gives photos and sounds their file from this browser. */
+const fill = (root) => root.querySelectorAll('[data-src]').forEach(async (el) => { const u = await fileUrl(el.dataset.src); if (u) el[el.tagName === 'A' ? 'href' : 'src'] = u; else el.replaceWith('This file is not in this browser any more.'); });
 const to = (x) => { const h = `#/${x}`; if (location.hash === h) draw(); else location.hash = h; };
 function toast(t) { $toasts.innerHTML = `<div class="fam-toast"><div>${esc(t)}</div></div>`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $toasts.innerHTML = ''; }, 4500); }
 
@@ -265,10 +286,10 @@ function toast(t) { $toasts.innerHTML = `<div class="fam-toast"><div>${esc(t)}</
 function ask(name, fields, ok, o = {}) {
   const from = document.activeElement;
   $sheet.setAttribute('aria-label', name);
-  $sheet.innerHTML = `<form method="dialog" class="fam-stack"><div class="fam-dialog-head"><h2>${esc(name)}</h2><button type="button" class="fam-btn" data-kind="quiet" data-icon data-x="close" aria-label="Close">${I.close}</button></div>${o.intro ?? ''}${fields.map(([n, l, v, opt]) => (opt === 'check' ? `<label class="fam-option"><input class="fam-check" type="checkbox" id="k-${n}" name="${n}" ${v ? 'checked' : ''}><span>${esc(l)}</span></label>` : `<div class="fam-field"><label class="fam-label" for="k-${n}">${esc(l)}</label>${Array.isArray(opt) ? `<select class="fam-input" id="k-${n}" name="${n}">${opt.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : opt === 'long' ? `<textarea class="fam-input" id="k-${n}" name="${n}">${esc(v)}</textarea>` : `<input class="fam-input" id="k-${n}" name="${n}" type="${opt === 'date' ? 'date' : 'text'}" ${opt === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v)}" autocomplete="off">`}</div>`)).join('')}<p class="fam-error" role="alert"></p><div class="fam-dialog-foot">${o.del ? btn('Delete', 'data-x="del"', { k: 'quiet', icon: 'remove' }) : ''}${btn('Cancel', 'data-x="close"')}<button class="fam-btn" data-kind="${o.danger ? 'danger' : 'main'}">${esc(o.save ?? 'Save')}</button></div></form>`;
-  $sheet.onclick = (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'close' || e.target === $sheet) $sheet.close(); if (x === 'del') { $sheet.close(); o.del(); draw(); } };
+  $sheet.innerHTML = `<form method="dialog" class="fam-stack"><div class="fam-dialog-head"><h2>${esc(name)}</h2><button type="button" class="fam-btn" data-kind="quiet" data-icon data-x="close" aria-label="Close">${I.close}</button></div>${o.intro ?? ''}${fields.map(([n, l, v, opt]) => (opt === 'check' ? `<label class="fam-option"><input class="fam-check" type="checkbox" id="k-${n}" name="${n}" ${v ? 'checked' : ''}><span>${esc(l)}</span></label>` : `<div class="fam-field"><label class="fam-label" for="k-${n}">${esc(l)}</label>${Array.isArray(opt) ? `<select class="fam-input" id="k-${n}" name="${n}">${opt.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : opt === 'long' ? `<textarea class="fam-input" id="k-${n}" name="${n}">${esc(v)}</textarea>` : `<input class="fam-input" id="k-${n}" name="${n}" type="${opt === 'date' ? 'date' : 'text'}" ${opt === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v)}" autocomplete="off">`}</div>`)).join('')}<p class="fam-error" role="alert"></p><div class="fam-dialog-foot">${o.del ? btn('Delete', 'data-x="del"', { k: 'quiet', icon: 'remove' }) : ''}${o.info ? '' : btn('Cancel', 'data-x="close"')}<button class="fam-btn" data-kind="${o.danger ? 'danger' : 'main'}">${esc(o.save ?? 'Save')}</button></div></form>`;
+  $sheet.onclick = (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'close' || e.target === $sheet) $sheet.close(); if (x === 'del') { $sheet.close(); o.del(); draw(); } if (x === 'more') { $sheet.close(); o.more(); } };
   $sheet.querySelector('form').onsubmit = (e) => { e.preventDefault(); const bad = ok(Object.fromEntries(new FormData(e.target))); if (typeof bad === 'string') { $sheet.querySelector('[role=alert]').textContent = bad; return; } $sheet.close(); if (bad !== false) draw(); };
-  $sheet.showModal(); ($sheet.querySelector('.fam-input, input') ?? $sheet.querySelector('.fam-dialog-foot .fam-btn')).focus();
+  $sheet.showModal(); fill($sheet); ($sheet.querySelector('.fam-input, input') ?? $sheet.querySelector('.fam-dialog-foot .fam-btn')).focus();
   if (from) $sheet.onclose = () => { if (from.isConnected) from.focus({ preventScroll: true }); };
 }
 
@@ -280,7 +301,7 @@ const addCap = (id, c) => { const w = find('walks', id); const x = { id: uid('a'
 const touched = (q) => { if (q?.state === 'sent') { reopenQuote(q); toast('The quote is open again. Send it when you are ready.'); } };
 const locked = (q) => q?.state === 'yes' && (toast('The client accepted this quote. Add a change to the job instead.'), true);
 const setPoint = (d, state) => { const { p, q } = W(d); if (locked(q)) return; touched(q); p.state = state; };
-const priceIt = (d, give) => { const { p, q } = W(d); if (locked(q)) return; touched(q); const s = section(q, p.area); p.lineIds = give.map(([k, n]) => { const l = lineOf(k, n, !!p.option); s.lines.push(l); return l.id; }); p.state = 'priced'; };
+const priceIt = (d, give) => { const { p, q } = W(d); if (locked(q)) return; touched(q); const s = section(q, p.area); p.lineIds = give.map(([k, n]) => { const l = lineOf(k, n, !!p.option); if (p.note) Object.assign(l, { note: p.note, from: p.from, show: [] }); s.lines.push(l); return l.id; }); p.state = 'priced'; };
 /** A copy of a price list item, as a line. The quote keeps its prices when the list changes. */
 const lineOf = (k, qty, option = false) => { const { trade, id, ...x } = find('items', k); return { ...x, id: uid('l'), itemId: k, qty, option }; };
 const itemOpts = () => st.items.map((x) => [x.id, `${x.trade}: ${x.name}`]);
@@ -300,10 +321,56 @@ async function talk(id) {
   r.start(1000); recording = r; draw(); clock = setInterval(() => { const e = document.getElementById('clock'); if (e) e.textContent = mmss((Date.now() - from) / 1000); }, 500);
 }
 /** The form of one line. The fields, the sum that shows while you type, and the checks come from the shared price builder. */
-const lineForm = (q, l, isNew, s) => { const b = pb(), set = ratesOf(q, st.set);
-  ask(isNew ? 'Add work' : 'Change this line', [], (d) => { const r = b.read(d, l); if (r.problem) return r.problem; Object.assign(l, r.line); if (isNew) s.lines.push(l); },
-    { intro: b.fields(l, set), ...(isNew ? { save: 'Add' } : { del: () => { q.sections.forEach((x) => { x.lines = x.lines.filter((y) => y !== l); }); for (const w of st.walks) for (const p of w.points) if (p.lineIds?.includes(l.id)) { p.lineIds = p.lineIds.filter((y) => y !== l.id); if (!p.lineIds.length) p.state = 'open'; } } }) });
-  b.live($sheet.querySelector('form'), l, set); };
+const lineForm = (q, l, isNew, s, start = l) => { const b = pb(), set = ratesOf(q, st.set), n = l.note && find('notes', l.note);
+  ask(isNew ? 'Add work' : 'Change this line', [], (d) => { const r = b.read(d, start); if (r.problem) return r.problem; Object.assign(l, r.line); if (n) l.show = n.photos.filter((id) => d[`show-${id}`]); if (isNew) s.lines.push(l); },
+    { intro: b.fields(start, set) + (isNew ? '' : btn('Choose from the price list', 'data-x="more"', { icon: 'prices' })) + (n ? `<section class="fam-stack sh-from"><h3>The note</h3>${noteHtml({ ...n, photos: [] })}${n.photos.map((id, i) => `<label class="fam-option sh-pickphoto"><input class="fam-check" type="checkbox" name="show-${id}" ${l.show?.includes(id) ? 'checked' : ''}><span>Show photo ${i + 1} to the client</span><img alt="Photo ${i + 1} of the note" data-src="${id}"></label>`).join('')}</section>` : ''),
+      more: () => ask('Choose from the price list', [['item', 'From your price list', '', itemOpts()]], (x) => { setTimeout(() => lineForm(q, l, false, null, { ...l, ...lineOf(x.item, null), id: l.id, name: l.name, option: l.option })); return false; }, { save: 'Next' }), ...(isNew ? { save: 'Add' } : { del: () => { q.sections.forEach((x) => { x.lines = x.lines.filter((y) => y !== l); }); for (const w of st.walks) for (const p of w.points) if (p.lineIds?.includes(l.id)) { p.lineIds = p.lineIds.filter((y) => y !== l.id); if (!p.lineIds.length) p.state = 'open'; } tidy(); } }) });
+  b.live($sheet.querySelector('form'), start, set); };
+/** Photos and sounds of notes that nothing uses any more leave this browser. */
+const tidy = () => sweep(st).forEach(dropFile);
+
+// ---- notes from another app -------------------------------------------------------
+const stopFile = (text) => ask('This file did not open', [], () => false, { intro: `<p>${esc(text)}</p><p class="fam-soft">Nothing in Sitehand changed.</p>`, save: 'OK', info: true });
+/** Reads and checks the whole file first. Only a good file gets a page, and even then nothing is saved. */
+async function openNotes(file) {
+  if (file.size > LIMITS.file) return stopFile('This file is too big. The limit is 60 MB.');
+  let text; try { text = await file.text(); } catch { return stopFile('Your device could not read this file. Try again.'); }
+  const r = readNotes(text); if (r.problem) return stopFile(r.problem.text);
+  const urls = new Map();
+  for (const [id, f] of r.files) { const blob = new Blob([f.bytes], { type: f.type }); if (f.type.startsWith('image/')) try { (await createImageBitmap(blob)).close(); } catch { urls.forEach((x) => URL.revokeObjectURL(x.url)); return stopFile('A photo in this file is damaged. Make the file again in the app that it came from.'); } urls.set(id, { blob, url: URL.createObjectURL(blob) }); }
+  inbox?.files.forEach((x) => URL.revokeObjectURL(x.url)); inbox = { app: r.app, made: r.made, notes: r.notes, files: urls, done: new Map() }; to('open');
+}
+const inNote = (d) => inbox?.notes[Number(d.i)];
+/** Photos and sound first, then the note. When there is no room for them, nothing is added. */
+async function takeNote(n) {
+  const ids = new Map(); for (const f of [...n.photos, ...(n.voice?.sound ? [n.voice.sound] : [])]) { const id = uid('f'); ids.set(f, id); if (!(await putFile(id, inbox.files.get(f).blob))) { ids.forEach(dropFile); toast('This browser has no room for the photos. Nothing was added.'); return null; } }
+  return keepNote(st, n, uid('n'), ids);
+}
+const whereText = (p) => [...p.quotes.map((q) => `quote ${q.no}, ${q.title}`), ...p.walks.map((w) => `the walk-through ${w.title}`)].join(', and in ');
+/** The same note can come twice: ask before there are two of it. */
+const once = (n, go) => { const p = placesOf(st, n); if (!p.quotes.length && !p.walks.length) return go(); ask('Add this note again?', [], () => { setTimeout(go); return false; }, { intro: `<p>You already have it in ${esc(whereText(p))}.</p>`, save: 'Add it again' }); };
+const newClient = '+', clientFields = () => [['clientId', 'Client', st.clients[0].id, [...clientOpts(), [newClient, 'A new client']]], ['name', 'Name, for a new client', ''], ['title', 'What is the job?', '']];
+const clientOf = (x) => { if (x.clientId !== newClient) return find('clients', x.clientId); const c = { id: uid('c'), name: x.name.trim(), kind: 'home', where: '', phone: 'Phone not set', note: '' }; st.clients.push(c); return c; };
+const badClient = (x) => (!x.title.trim() ? 'Say what the job is.' : x.clientId === newClient && !x.name.trim() ? 'Type the name of the client.' : '');
+const finish = (n, text, link) => { inbox.done.set(noteKey(n), { text, link }); draw(); };
+const N = {
+  opennotes: () => { const el = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', className: 'fam-hide', id: 'notes-file' }); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1; document.getElementById('notes-file')?.remove(); document.body.append(el); el.onchange = () => { const f = el.files[0]; el.remove(); if (f) openNotes(f); }; el.oncancel = () => el.remove(); el.click(); },
+  notequote: (d) => { const n = inNote(d); if (n) once(n, () => { const drafts = st.quotes.filter((q) => q.state === 'draft');
+    const add = async (make, x) => { const k = await takeNote(n); if (!k) return; const q = make(), l = { ...lineFrom(k, uid('l'), x.words.trim()), ...(x.item ? (({ id, name, option, ...it }) => it)(lineOf(x.item, parse(x.qty) / f(find('items', x.item).unit))) : {}) }; section(q, n.place || q.sections[0]?.name || 'Work').lines.push(l); lastQuote = q.id; finish(n, `In quote ${q.no}${x.item ? '' : ', with no price yet'}`, `quote/${q.id}`); };
+    ask('Add to a quote', [['quote', 'Which quote?', drafts.some((q) => q.id === lastQuote) ? lastQuote : 'new', [['new', 'A new quote'], ...drafts.map((q) => [q.id, `${q.no}, ${cl(q).name}: ${q.title}`])]], ['words', 'What the client reads', noteName(n)], ['item', 'Price', '', [['', 'No price yet'], ...itemOpts()]], ['qty', 'How much, if you chose a price', '', 'num']], (x) => {
+      if (x.item && !(parse(x.qty) > 0)) return 'Type how much, or choose “No price yet”.';
+      if (x.quote !== 'new') { add(() => find('quotes', x.quote), x); return false; }
+      setTimeout(() => ask('New quote', clientFields(), (y) => { const bad = badClient(y); if (bad) return bad; add(() => { const q = blankQuote(uid('q'), clientOf(y), y.title.trim(), null, n.place || 'Work'); st.quotes.unshift(q); return q; }, x); return false; }, { save: 'Make the quote' })); return false;
+    }, { save: 'Add', intro: `<p class="fam-soft fam-small">The photo is only for you, until you choose to show it.</p>` }); }); },
+  notepoint: (d) => { const n = inNote(d); if (n) once(n, () => { const walks = st.walks.filter((w) => find('quotes', w.quoteId)?.state !== 'yes');
+    const add = async (make) => { const k = await takeNote(n); if (!k) return; const w = make(); touched(find('quotes', w.quoteId)); pointFrom(w, k, uid); finish(n, `A point in ${w.title}`, `walk/${w.id}/check`); };
+    ask('Keep as a walk point', [['walk', 'Which walk-through?', walks[0]?.id ?? 'new', [...walks.map((w) => [w.id, `${cl(w).name}: ${w.title}`]), ['new', 'A new walk-through']]]], (x) => {
+      if (x.walk !== 'new') { add(() => find('walks', x.walk)); return false; }
+      setTimeout(() => ask('New walk-through', clientFields(), (y) => { const bad = badClient(y); if (bad) return bad; add(() => newWalk(clientOf(y), y.title.trim(), n.place || 'General')); return false; }, { save: 'Start' })); return false;
+    }, { save: 'Keep' }); }); },
+  noteskip: (d) => { const n = inNote(d); if (n) finish(n, 'Left out', null); },
+  noteback: (d) => { const n = inNote(d); if (n) { inbox.done.delete(noteKey(n)); draw(); } },
+};
 
 const A = {
   tab: (d) => { tab[d.id] = d.v; draw(); scrollTo(0, 0); },
@@ -320,7 +387,8 @@ const A = {
   pick: (d) => { const { p } = W(d); ask(p.text, [['item', 'From your price list', '', itemOpts()], ['qty', 'How much', '1', 'num'], ['option', 'Extra: the client chooses', false, 'check']], (x) => { const n = parse(x.qty); if (!(n > 0)) return 'Add how much.'; p.option = !!x.option; priceIt(d, [[x.item, n / f(find('items', x.item).unit)]]); const l = lines(W(d).q).find((y) => y.id === p.lineIds?.[0]); if (l) l.name = p.text; }, { save: 'Add to quote', intro: `<p class="fam-soft fam-small">Use ${us() ? 'feet' : 'metres'}, square ${us() ? 'feet' : 'metres'}, or a count.</p>` }); },
   mark: (d) => { setPoint(d, d.v); draw(); },
   undo: (d) => { const { p, q } = W(d); if (locked(q)) return; touched(q); if (p.lineIds) q.sections.forEach((s) => { s.lines = s.lines.filter((l) => !p.lineIds.includes(l.id)); }); p.lineIds = null; p.state = 'open'; draw(); },
-  newwalk: () => ask('New walk-through', [['clientId', 'Client', st.clients[0].id, clientOpts()], ['title', 'What is the job?', ''], ['area', 'First room or place', '']], (x) => { if (!x.title.trim()) return 'Say what the job is.'; const c = find('clients', x.clientId), a = x.area.trim() || 'General', w = { id: uid('w'), clientId: c.id, title: x.title.trim(), date: 'Today', areas: [a], caps: [], points: [], quoteId: uid('q') }; st.walks.unshift(w); st.quotes.unshift(blankQuote(w.quoteId, c, w.title, w.id, a)); to(`walk/${w.id}`); return false; }, { save: 'Start' }),
+  ...N,
+  newwalk: () => ask('New walk-through', [['clientId', 'Client', st.clients[0].id, clientOpts()], ['title', 'What is the job?', ''], ['area', 'First room or place', '']], (x) => { if (!x.title.trim()) return 'Say what the job is.'; to(`walk/${newWalk(find('clients', x.clientId), x.title.trim(), x.area.trim() || 'General').id}`); return false; }, { save: 'Start' }),
   newquote: () => ask('New quote', [['clientId', 'Client', st.clients[0].id, clientOpts()], ['title', 'What is the job?', '']], (x) => { if (!x.title.trim()) return 'Say what the job is.'; const q = blankQuote(uid('q'), find('clients', x.clientId), x.title.trim(), null, 'Work'); st.quotes.unshift(q); to(`quote/${q.id}`); return false; }),
   newclient: () => ask('New client', [['name', 'Name', ''], ['kind', 'Who are they?', 'home', [['home', 'Homeowner or landlord'], ['builder', 'Main contractor']]], ['where', 'Address', ''], ['phone', 'Phone', ''], ['note', 'Good to know', '']], (x) => { if (!x.name.trim()) return 'Type a name.'; st.clients.push({ id: uid('c'), ...x, name: x.name.trim(), phone: x.phone || 'Phone not set' }); }),
   additem: (d) => { const q = find('quotes', d.q), s = q.sections.find((x) => x.id === d.s); ask(`Add to ${s.name}`, [['item', 'From your price list', '', itemOpts()]], (x) => { setTimeout(() => lineForm(q, lineOf(x.item, null), true, s)); return false; }, { save: 'Next' }); },
@@ -350,9 +418,10 @@ const A = {
     const dep = !j.invoices.length && j.deposit > 0 && j.deposit < left; ask('Make an invoice', [['amount', `Amount with tax. Still to invoice: ${cash(left)}`, dep ? j.deposit : left, 'num']], (x) => { const n = parse(x.amount); if (!(n > 0) || n > left + 0.001) return `Type an amount up to ${cash(left)}.`; const total = cents(n), net = cents(total / (1 + t)), name = dep && total === j.deposit ? 'Deposit' : total === left ? (before ? 'Final invoice' : 'Invoice') : 'Part payment'; const v = { id: uid('n'), no: 700 + st.seq, name, total, state: 'draft', rows: [[`${name}: ${j.title}`, net], ...(t ? [[`${set.taxName} ${num(t * 100)}%`, cents(total - net)]] : [])] }; j.invoices.push(v); to(`invoice/${j.id}/${v.id}`); return false; }, { save: 'Make' }); },
   inv: (d) => { const v = find('jobs', d.j).invoices.find((x) => x.id === d.id); v.state = d.v; if (d.v === 'sent') v.day = iso(new Date()); draw(); if (d.v === 'sent') toast('Demo: nothing was really sent.'); },
   item: (d) => { const x = d.id ? find('items', d.id) : null, k = x ? f(x.unit) : 1, v = (n) => (n == null ? '' : Number((n / k).toFixed(4))); ask(x ? 'Change this item' : 'Add an item', [['trade', 'Trade. Type a new one to add it', x?.trade ?? ''], ['name', 'What', x?.name ?? ''], ['unit', 'Priced by', x?.unit ?? 'each', ['each', 'm2', 'm', 'hour'].map((u) => [u, { each: 'Item', hour: 'Hour' }[u] ?? unitName(u)])], ['rate', 'Set price. Leave empty to use hours', v(x?.rate), 'num'], ['hours', 'Hours for one', v(x?.hours), 'num'], ['mat', 'Materials for one, $', v(x?.mat), 'num']], (y) => { const m = f(y.unit), [rate, hours, mat] = [y.rate, y.hours, y.mat].map(parse); if (!y.trade.trim() || !y.name.trim()) return 'Add the trade and what it is.'; if (rate == null && hours == null && mat == null) return 'Add a price, or hours and materials.'; if ([rate, hours, mat].some((n) => n < 0)) return 'Use numbers above zero.'; const n = { trade: y.trade.trim(), name: y.name.trim(), unit: y.unit, rate: rate == null ? null : rate * m, hours: hours == null ? (rate == null ? 0 : null) : hours * m, mat: mat == null ? null : mat * m }; if (x) Object.assign(x, n); else st.items.push({ id: uid('i'), ...n }); }); },
-  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); tab = {}; area = {}; shown = null; await reset(d.v); draw(); } },
-  restart: () => ask('Start the demo again?', [], () => { tab = {}; area = {}; shown = null; reset(st.set.region).then(() => to('today')); }, { intro: '<p>This deletes what you added, with your recordings.</p>', save: 'Start again', danger: true }),
+  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); inbox = null; tab = {}; area = {}; shown = null; await reset(d.v); draw(); } },
+  restart: () => ask('Start the demo again?', [], () => { inbox = null; tab = {}; area = {}; shown = null; reset(st.set.region).then(() => to('today')); }, { intro: '<p>This deletes what you added, with your recordings.</p>', save: 'Start again', danger: true }),
 };
+const newWalk = (c, title, a) => { const w = { id: uid('w'), clientId: c.id, title, date: 'Today', areas: [a], caps: [], points: [], quoteId: uid('q') }; st.walks.unshift(w); st.quotes.unshift(blankQuote(w.quoteId, c, w.title, w.id, a)); return w; };
 const blankQuote = (id, c, title, walkId, name) => ({ id, no: Math.max(0, ...st.quotes.map((x) => x.no)) + 1, clientId: c.id, walkId, title, kind: c.kind, state: 'draft', deposit: 0, retention: c.kind === 'builder' ? 0.05 : 0, po: '', adjust: 0, picks: [], sections: [{ id: uid('s'), name, lines: [] }] });
 
 $app.addEventListener('click', (e) => { const b = e.target.closest('[data-to],[data-act]'); if (!b || b.disabled) return; if (b.dataset.to) to(b.dataset.to); else A[b.dataset.act](b.dataset); });
@@ -370,8 +439,9 @@ $app.addEventListener('change', (e) => {
 const shownQuote = () => { const q = find('quotes', location.hash.split('/')[2]); return q?.state === 'draft' ? q : null; };
 onPrice($app, {
   line: ({ id }) => { const q = shownQuote(); if (q) lineForm(q, lines(q).find((l) => l.id === id), false); },
-  own: (n) => { const q = shownQuote(); if (q && n != null) setPrice(q, st.set, n); drawSoon(); },
+  own: (n) => { const q = shownQuote(); if (q && n != null) setPrice(q, st.set, n); },
   useWorked: () => { const q = shownQuote(); if (q) q.adjust = 0; draw(); },
+  draw,
 });
 // Arrow keys move between tabs
 $app.addEventListener('keydown', (e) => { if (e.target.role !== 'tab' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const all = [...e.target.parentElement.children], n = all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length], { id, v } = n.dataset; n.click(); [...$app.querySelectorAll('[role=tab]')].find((x) => x.dataset.id === id && x.dataset.v === v)?.focus(); });
