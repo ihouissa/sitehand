@@ -17,6 +17,16 @@
   .fam-row b, .fam-row span, .fam-card p { overflow-wrap: anywhere; }
   .fam-row h3 { font-size: inherit; }
 
+  /* A form in a dialog: only the middle moves, so the title, the problem and the buttons stay in view */
+  #sheet { padding: 0; overflow: hidden; }
+  .sh-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; max-height: calc(100dvh - 48px); }
+  .sh-sheet > .fam-dialog-head { padding: var(--fam-space-5) var(--fam-space-5) var(--fam-space-3); }
+  .sh-sheet > .fam-dialog-head > h2 { min-width: 0; overflow-wrap: anywhere; }
+  .sh-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--fam-space-1) var(--fam-space-5) var(--fam-space-4); }
+  .sh-sheet-foot { display: grid; gap: var(--fam-space-2); padding: var(--fam-space-3) var(--fam-space-5) max(var(--fam-space-3), env(safe-area-inset-bottom)); border-top: 1px solid var(--fam-line); }
+  .sh-sheet-foot > .fam-error:empty { margin-bottom: calc(-1 * var(--fam-space-2)); } /* stays on the page, so a screen reader hears the problem */
+  textarea[data-words] { min-height: var(--fam-control, var(--fam-size-control)); resize: none; overflow: hidden; }
+
   /* A note with buttons under the words */
   .sh-note { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .sh-note > * { grid-column: 2; }

@@ -25,6 +25,8 @@ Recordings stay in this browser. A file can be up to 200 MB. Sitehand does not t
 | **Walk point** | It becomes an open point in a walk-through. The quote waits until you deal with it |
 | **Leave out** | It goes nowhere |
 
+**What the client reads** starts with all the words of the note. Make them shorter if you want. For a walk point, you see the same field when you choose a price.
+
 The line keeps the note. Press the line to read the note and see its photos. **The client sees a photo only when you choose "Show photo to the client"** there.
 
 Sitehand checks the whole file first. A file that is damaged, too big or not a file with notes changes nothing. When you open the same note a second time, the app says where you already have it, and asks before it adds it again.
