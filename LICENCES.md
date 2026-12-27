@@ -9,7 +9,7 @@ Sitehand is under the [MIT licence](LICENSE). It has no packages to install. The
 | Lucide icons, some from Feather | `prototype/icons.js` | [lucide.dev](https://lucide.dev) | ISC and MIT, [text](prototype/icons-LICENSE.txt) |
 | `bathroom.jpg`, `site-corridor.jpg` | `prototype/photos/` | Our own 3D pictures. They show no real place | MIT, with Sitehand |
 | Drawings in the sample walk-throughs | In the code | Our own | MIT, with Sitehand |
-| Shared look and price builder (`family.css`, `theme-sitehand.css`, `price*`) | `prototype/family/` | Our own, shared by the five tools | MIT, with Sitehand |
+| Shared look, price builder and notes file (`family.css`, `theme-sitehand.css`, `price*`, `notes*`) | `prototype/family/` | Our own, shared by the five tools | MIT, with Sitehand |
 | Sitehand name and logo | `prototype/logos/` | Our own | The files are MIT. Please use another name and logo for your own version |
 
 There are no sound or video recordings. The sample voice notes are text.

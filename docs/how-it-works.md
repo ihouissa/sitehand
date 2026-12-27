@@ -22,6 +22,14 @@ flowchart LR
 5. When the client accepts, the lines are copied into a job. The quote is then locked.
 6. The job makes invoices or monthly claims.
 
+## A note from another app
+`Open notes` reads one file. [The format](../prototype/family/notes.md) is shared by the All Hands Build apps, with its test cases (`notes-cases.json`).
+
+- `readNotes()` checks everything before the page shows anything: size, version, each field, and the first bytes and size of each photo. The browser must also be able to open each photo. One fault refuses the whole file.
+- The open file is only in memory. Nothing is saved before a person chooses.
+- `incoming.js` keeps a copy of the note in `notes`, and the line or point holds its id. The photos go in IndexedDB. When no line and no point uses a note, the note and its photos are deleted.
+- `line.show` holds the photos that the client may see. It starts empty.
+
 ## Units and money
 - Sizes are kept in metres and shown in metres or feet.
 - The price rules are in `prototype/family/price.js`. All apps of All Hands Build share them, so do not change them only here. [The rules in words](../prototype/family/price.md).
