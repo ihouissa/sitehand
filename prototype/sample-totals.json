@@ -1,0 +1,341 @@
+{
+ "about": "What the demo gave for its sample data on 28 December 2026, before it used the shared price rules. These numbers must not change by accident. `lines` are the prices of the lines.",
+ "quotes": {
+  "nz 1042": {
+   "worked": 2129.55,
+   "net": 2129.55,
+   "tax": 319.43,
+   "total": 2448.98,
+   "deposit": 489.8,
+   "hours": 19.53,
+   "cost": 1432.85,
+   "profit": 696.7,
+   "missing": [
+    "w5"
+   ],
+   "unknown": 0,
+   "lines": [
+    192,
+    243,
+    199.2,
+    506.4,
+    415.5,
+    0,
+    511.2,
+    62.25,
+    260
+   ]
+  },
+  "nz 1042, all extras, 50 off": {
+   "worked": 2389.55,
+   "net": 2339.55,
+   "tax": 350.93,
+   "total": 2690.48,
+   "deposit": 538.1,
+   "hours": 19.53,
+   "cost": 1432.85,
+   "profit": null,
+   "missing": [
+    "w5"
+   ],
+   "unknown": 1
+  },
+  "nz 1041": {
+   "worked": 1033.8,
+   "net": 1033.8,
+   "tax": 155.07,
+   "total": 1188.87,
+   "deposit": 0,
+   "hours": 8.76,
+   "cost": 708.2,
+   "profit": 325.6,
+   "missing": [],
+   "unknown": 0,
+   "lines": [
+    328.5,
+    185.4,
+    383.4,
+    136.5
+   ]
+  },
+  "nz 1041, all extras, 50 off": {
+   "worked": 1033.8,
+   "net": 983.8,
+   "tax": 147.57,
+   "total": 1131.37,
+   "deposit": 0,
+   "hours": 8.76,
+   "cost": 708.2,
+   "profit": 275.6,
+   "missing": [],
+   "unknown": 0
+  },
+  "nz 1040": {
+   "worked": 1331.7,
+   "net": 1331.7,
+   "tax": 199.76,
+   "total": 1531.46,
+   "deposit": 306.29,
+   "hours": 11.9,
+   "cost": 901.5,
+   "profit": 430.2,
+   "missing": [],
+   "unknown": 0,
+   "lines": [
+    948,
+    247.2,
+    136.5
+   ]
+  },
+  "nz 1040, all extras, 50 off": {
+   "worked": 1331.7,
+   "net": 1281.7,
+   "tax": 192.26,
+   "total": 1473.96,
+   "deposit": 294.79,
+   "hours": 11.9,
+   "cost": 901.5,
+   "profit": 380.2,
+   "missing": [],
+   "unknown": 0
+  },
+  "us 1042": {
+   "worked": 2074.85,
+   "net": 2074.85,
+   "tax": 0,
+   "total": 2074.85,
+   "deposit": 414.97,
+   "hours": 18.914542903,
+   "cost": 1398.05,
+   "profit": 676.8,
+   "missing": [
+    "w5"
+   ],
+   "unknown": 0,
+   "lines": [
+    192,
+    243,
+    185.06,
+    470.46,
+    415.5,
+    0,
+    506.58,
+    62.25,
+    260
+   ]
+  },
+  "us 1042, all extras, 50 off": {
+   "worked": 2334.85,
+   "net": 2284.85,
+   "tax": 0,
+   "total": 2284.85,
+   "deposit": 456.97,
+   "hours": 18.914542903,
+   "cost": 1398.05,
+   "profit": null,
+   "missing": [
+    "w5"
+   ],
+   "unknown": 1
+  },
+  "us 1041": {
+   "worked": 1033.8,
+   "net": 1033.8,
+   "tax": 0,
+   "total": 1033.8,
+   "deposit": 0,
+   "hours": 8.76,
+   "cost": 708.2,
+   "profit": 325.6,
+   "missing": [],
+   "unknown": 0,
+   "lines": [
+    328.5,
+    185.4,
+    383.4,
+    136.5
+   ]
+  },
+  "us 1041, all extras, 50 off": {
+   "worked": 1033.8,
+   "net": 983.8,
+   "tax": 0,
+   "total": 983.8,
+   "deposit": 0,
+   "hours": 8.76,
+   "cost": 708.2,
+   "profit": 275.6,
+   "missing": [],
+   "unknown": 0
+  },
+  "us 1040": {
+   "worked": 1331.7,
+   "net": 1331.7,
+   "tax": 0,
+   "total": 1331.7,
+   "deposit": 266.34,
+   "hours": 11.9,
+   "cost": 901.5,
+   "profit": 430.2,
+   "missing": [],
+   "unknown": 0,
+   "lines": [
+    948,
+    247.2,
+    136.5
+   ]
+  },
+  "us 1040, all extras, 50 off": {
+   "worked": 1331.7,
+   "net": 1281.7,
+   "tax": 0,
+   "total": 1281.7,
+   "deposit": 256.34,
+   "hours": 11.9,
+   "cost": 901.5,
+   "profit": 380.2,
+   "missing": [],
+   "unknown": 0
+  }
+ },
+ "claims": {
+  "nz 318 claim 1": {
+   "done": 11340,
+   "held": 567,
+   "due": 10773,
+   "tax": 1615.95,
+   "total": 12388.95,
+   "work": 11340,
+   "changes": 0,
+   "kept": 567
+  },
+  "nz 318 claim 2": {
+   "done": 25280,
+   "held": 1264,
+   "due": 13243,
+   "tax": 1986.45,
+   "total": 15229.45,
+   "work": 12090,
+   "changes": 1850,
+   "kept": 697
+  },
+  "us 318 claim 1": {
+   "done": 11340,
+   "held": 567,
+   "due": 10773,
+   "tax": 0,
+   "total": 10773,
+   "work": 11340,
+   "changes": 0,
+   "kept": 567
+  },
+  "us 318 claim 2": {
+   "done": 25280,
+   "held": 1264,
+   "due": 13243,
+   "tax": 0,
+   "total": 13243,
+   "work": 12090,
+   "changes": 1850,
+   "kept": 697
+  }
+ },
+ "painting": {
+  "nz": {
+   "hours": 29.9,
+   "paintCost": 940,
+   "labour": 2093,
+   "materials": 1173,
+   "materialsCost": 1020,
+   "worked": 3266,
+   "extras": [
+    509
+   ],
+   "net": 3266,
+   "tax": 489.9,
+   "total": 3755.9,
+   "profit": 900.5,
+   "perHour": 75.12
+  },
+  "nz, own price 2500": {
+   "hours": 29.9,
+   "paintCost": 940,
+   "labour": 2093,
+   "materials": 1173,
+   "materialsCost": 1020,
+   "worked": 3266,
+   "extras": [
+    509
+   ],
+   "net": 2500,
+   "tax": 375,
+   "total": 2875,
+   "profit": 134.5,
+   "perHour": 49.5
+  },
+  "nz, own price 1200.5": {
+   "hours": 29.9,
+   "paintCost": 940,
+   "labour": 2093,
+   "materials": 1173,
+   "materialsCost": 1020,
+   "worked": 3266,
+   "extras": [
+    509
+   ],
+   "net": 1200.5,
+   "tax": 180.08,
+   "total": 1380.58,
+   "profit": -1165,
+   "perHour": 6.04
+  },
+  "us": {
+   "hours": 30.2,
+   "paintCost": 557,
+   "labour": 1963,
+   "materials": 709.55,
+   "materialsCost": 617,
+   "worked": 2673,
+   "extras": [
+    430
+   ],
+   "net": 2673,
+   "tax": 0,
+   "total": 2673,
+   "profit": 908.4,
+   "perHour": 68.08
+  },
+  "us, own price 2500": {
+   "hours": 30.2,
+   "paintCost": 557,
+   "labour": 1963,
+   "materials": 709.55,
+   "materialsCost": 617,
+   "worked": 2673,
+   "extras": [
+    430
+   ],
+   "net": 2500,
+   "tax": 0,
+   "total": 2500,
+   "profit": 735.4,
+   "perHour": 62.35
+  },
+  "us, own price 1200.5": {
+   "hours": 30.2,
+   "paintCost": 557,
+   "labour": 1963,
+   "materials": 709.55,
+   "materialsCost": 617,
+   "worked": 2673,
+   "extras": [
+    430
+   ],
+   "net": 1200.5,
+   "tax": 0,
+   "total": 1200.5,
+   "profit": -564.1,
+   "perHour": 19.32
+  }
+ }
+}

@@ -1,5 +1,6 @@
 import { settings, sampleRooms, client, company, others } from './data.js';
-import { estimate, price, measure } from './calc.js';
+import { estimate, price, measure, asEstimate, rates } from './calc.js';
+import { priceBuilder, onPrice } from '../family/price-builder.js';
 import { I } from '../icons.js';
 
 const KEY = 'sitehand-painting-1', $app = document.getElementById('app');
@@ -114,12 +115,11 @@ const V = {
     `<button class="fam-btn" data-kind="main" data-go="price">See the price</button>`, 'rooms');
   },
   price() {
-    const e = est(), set = s(), p = price(e, set, st.own);
-    return page('price', who().name, `<div class="fam-field"><label class="fam-label" for="own">Your price${set.tax.rate ? `, before ${set.tax.name}` : ''}</label><div class="sh-unit"><span>${set.code}</span><input class="fam-input" id="own" inputmode="decimal" data-num="own" value="${p.net}" style="font-size:var(--fam-text-figure);font-weight:600"></div>${st.own != null ? `<button class="fam-btn" data-kind="quiet" data-act="worked">Use the worked-out price, ${cash(e.worked)}</button>` : '<span class="fam-soft fam-small">Worked out from hours and paint. You can change it.</span>'}</div>
-      <section class="fam-card"><h2>What this price gives you</h2><div class="sh-row"><span>For each hour, after paint</span><b>${cash(p.perHour)}</b></div><div class="sh-row"><span>Left after wages and paint</span><b>${cash(p.profit)}</b></div>${p.profit < 0 ? `<div class="fam-note sh-note" data-tone="late">${I.late}<b>You lose money at this price.</b></div>` : ''}<p class="fam-soft fam-small">Van, insurance and other costs still come out of this.</p></section>
-      <section class="fam-stack"><h2>How it was worked out</h2><div class="sh-row"><span>${num(e.hours)} hours × ${cash(set.charge)}</span><span>${cash(e.labour)}</span></div><div class="sh-row"><span>Paint and small items<br><span class="fam-soft fam-small">${cash(e.materialsCost)} plus ${num(set.markup * 100)}%</span></span><span>${cash(e.materials)}</span></div><div class="sh-row sh-total"><span>Rounded</span><span>${cash(e.worked)}</span></div></section>
-      ${e.extras.length ? `<section class="fam-stack"><h2>Extras the client can add</h2>${e.extras.map((x) => `<div class="sh-row"><span>${esc(st.rooms.find((r) => r.id === x.room).name)}, ${word(x.item.surface).toLowerCase()}</span><b>${cash(x.price)}</b></div>`).join('')}</section>` : ''}
-      <section class="fam-stack"><div class="sh-row"><span>${set.tax.name}, ${num(set.tax.rate * 100, 2)}%${set.tax.note ? `<br><span class="fam-soft fam-small">${set.tax.note}</span>` : ''}</span><span>${cash(p.tax)}</span></div><div class="sh-row sh-total"><span>Client pays</span><span>${cash(p.total)}</span></div></section>
+    const e = est(), set = s(), p = price(e, set, st.own), b = priceBuilder({ locale: set.locale, symbol: set.cur });
+    const q = asEstimate(e, set, st.own, [], { work: `Painting and repairs, ${cash(set.charge)} an hour`, paint: `Paint and small items, plus ${num(set.markup * 100)}%`, extra: (x) => `${st.rooms.find((r) => r.id === x.room).name}, ${word(x.item.surface).toLowerCase()}` });
+    return page('price', who().name, `<h1>Set the price</h1>${b.price(q, rates(set), { more: set.tax.note ? `<p class="fam-soft fam-small">${set.tax.name}: ${set.tax.note}</p>` : '' })}
+      <section class="fam-stack"><h2>How it was worked out</h2>${b.lines(q, rates(set), { locked: true, heading: 'h3' })}</section>
+      ${b.yours(q, rates(set), { more: '<p class="fam-soft fam-small">Van, insurance and other costs still come out of what is left.</p>' })}
       <details><summary>Change rates and tax</summary><div class="fam-stack">${[['charge', 'You charge, each hour', set.charge], ['cost', 'You pay in wages, each hour', set.cost], ['markup', 'Added to paint cost, %', set.markup * 100], ['tax', `${set.tax.name}, %`, set.tax.rate * 100]].map(([k, n, v]) => `<div class="fam-field"><label class="fam-label" for="n-${k}">${n}</label><input class="fam-input" id="n-${k}" inputmode="decimal" data-num="${k}" value="${Number(v.toFixed(3))}"></div>`).join('')}<p class="fam-soft fam-small">All are examples.</p></div></details>`,
     `<button class="fam-btn" data-kind="main" data-act="priceok" ${p.net > 0 ? '' : 'disabled'}>Approve this price</button>`, 'work');
   },
@@ -139,15 +139,14 @@ const V = {
   },
 };
 const message = () => st.msg ?? `Hi ${who().first},\n\nThank you for showing me the house. Here is the quote for the ${active().map((r) => r.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}. It lists what we will do in each room.\n\nAny questions, just call me.\n\n${company}`;
-const picked = () => est().extras.filter((x) => st.picks.includes(`${x.room}-${x.item.surface}`));
-const total = () => { const p = price(est(), s(), st.own); return price(est(), s(), p.net + picked().reduce((a, x) => a + x.price, 0)).total; };
+const total = () => price(est(), s(), st.own, st.picks).total;
 function paper(live) {
-  const e = est(), set = s(), base = price(e, set, st.own).net, add = live ? picked().reduce((a, x) => a + x.price, 0) : 0, p = price(e, set, base + add);
+  const e = est(), set = s(), p = price(e, set, st.own, live ? st.picks : []);
   const scope = active().map((r) => {
     const own = r.items.filter((x) => x.state === 'on'), stain = own.some((x) => x.stain);
     return `<div class="sh-tight"><h3>${esc(r.name)}</h3><ul class="fam-soft">${r.prep ? `<li>${esc(r.prepWhy || 'Repairs before painting')}</li>` : ''}${stain ? '<li>Stain-blocking primer on the ceiling</li>' : ''}${own.map((x) => `<li>${word(x.surface)}: ${plural(x.coats, 'coat')}, ${esc(x.colour.toLowerCase())}</li>`).join('')}</ul></div>`;
   }).join('');
-  const extras = e.extras.length ? `<div class="sh-tight"><h3>You can add</h3>${e.extras.map((x) => { const id = `${x.room}-${x.item.surface}`, t = `${esc(st.rooms.find((r) => r.id === x.room).name)}: ${word(x.item.surface).toLowerCase()}, ${plural(x.item.coats, 'coat')}`; return live && !st.accepted ? `<label class="fam-option"><input class="fam-check" type="checkbox" data-pick="${id}" ${st.picks.includes(id) ? 'checked' : ''}><span>${t}</span><b>${cash(x.price)}</b></label>` : `<div class="sh-row"><span>${t}${live && st.picks.includes(id) ? ' <span class="fam-tag">${I.check}Added</span>' : ''}</span><b>${cash(x.price)}</b></div>`; }).join('')}${set.tax.rate ? `<p class="fam-soft fam-small">Before ${set.tax.name}</p>` : ''}</div>` : '';
+  const extras = e.extras.length ? `<div class="sh-tight"><h3>You can add</h3>${e.extras.map((x) => { const id = x.id, t = `${esc(st.rooms.find((r) => r.id === x.room).name)}: ${word(x.item.surface).toLowerCase()}, ${plural(x.item.coats, 'coat')}`; return live && !st.accepted ? `<label class="fam-option"><input class="fam-check" type="checkbox" data-pick="${id}" ${st.picks.includes(id) ? 'checked' : ''}><span>${t}</span><b>${cash(x.price)}</b></label>` : `<div class="sh-row"><span>${t}${live && st.picks.includes(id) ? ' <span class="fam-tag">${I.check}Added</span>' : ''}</span><b>${cash(x.price)}</b></div>`; }).join('')}${set.tax.rate ? `<p class="fam-soft fam-small">Before ${set.tax.name}</p>` : ''}</div>` : '';
   return `<article class="fam-card"><div class="sh-tight"><p class="fam-soft fam-small">Quote 1042, ${day(0)}</p><h2>${company}</h2><p>For ${who().name}<br><span class="fam-soft">${who().where}</span></p></div>${scope}<p class="fam-soft fam-small">We cover floors and furniture, and clean up each day. Paint is included.</p>${extras}
     <div class="fam-stack">${set.tax.rate ? `<div class="sh-row"><span>Price</span><span>${cash(p.net)}</span></div><div class="sh-row"><span>${set.tax.name} ${num(set.tax.rate * 100, 2)}%</span><span>${cash(p.tax)}</span></div>` : ''}<div class="sh-row sh-total"><span>Total</span><span>${set.code.slice(0, 2)}${cash(p.total)}</span></div><p class="fam-soft fam-small">Good until ${day(30)}</p></div></article>`;
 }
@@ -200,7 +199,6 @@ const A = {
     const i = st.rooms.findIndex((r) => r.id === edit.id); if (i < 0) st.rooms.push(edit); else st.rooms[i] = edit;
     edit = null; changed(); go('rooms');
   },
-  worked: () => { st.own = null; changed(); draw(); },
   priceok: () => { st.priceOk = true; go('quote'); },
   send: () => { st.sent = true; go('sent'); },
   accept: () => { const name = document.getElementById('sign').value.trim(); if (!name) { document.getElementById('err').textContent = 'Type your name first.'; return; } st.accepted = { name, total: total() }; go('sent'); },
@@ -224,8 +222,7 @@ $app.addEventListener('change', (ev) => {
   if (d.rate) { if (n > 0) { set.rates[d.rate].value = n; changed(); } drawSoon(); }
   if (d.num) {
     if (n != null) {
-      if (d.num === 'own') st.own = n === est().worked ? null : n;
-      else if (d.num === 'coverage') { if (n > 0) set.coverage = { value: n }; }
+      if (d.num === 'coverage') { if (n > 0) set.coverage = { value: n }; }
       else if (d.num === 'markup') set.markup = n / 100;
       else if (d.num === 'tax') set.tax.rate = n / 100;
       else set[d.num] = n;
@@ -233,6 +230,10 @@ $app.addEventListener('change', (ev) => {
     }
     drawSoon();
   }
+});
+onPrice($app, {
+  own: (n) => { if (n != null) { st.own = n === est().worked ? null : n; changed(); } drawSoon(); },
+  useWorked: () => { st.own = null; changed(); draw(); },
 });
 addEventListener('hashchange', draw);
 draw();

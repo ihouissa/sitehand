@@ -59,7 +59,7 @@ const offer = (o = {}) => q([make('a', 'tap', 1), make('b', 'lay', 4), make('c',
 test('a new rate changes a draft, but not a sent quote, its lines or its extras', () => {
   const d = offer(), before = quote(d, nz, ['x']); assert.notEqual(quote(d, newer, ['x']).total, before.total);
   sendQuote(d, nz, '2026-12-01'); assert.deepEqual(quote(d, newer, ['x']), before); assert.equal(d.day, '2026-12-01');
-  const s = quote(d, newer).set; assert.equal(line(d.sections[0].lines[0], s).sell, 243); assert.equal(s.taxName, 'GST');
+  const s = quote(d, newer).rates; assert.equal(line(d.sections[0].lines[0], s).sell, 243); assert.equal(s.taxName, 'GST');
   reopenQuote(d); assert.equal(quote(d, newer, ['x']).total, quote(offer(), newer, ['x']).total);
 });
 test('a rate changed after sending or after accepting does not change the job, the deposit or the invoices', () => {

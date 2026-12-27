@@ -5,7 +5,8 @@ Plain HTML, CSS and JavaScript modules. No build step, no framework, no packages
 ```mermaid
 flowchart LR
   P[Person] --> A[app.js<br>screens and buttons]
-  A --> C[calc.js<br>all sums]
+  A --> C[calc.js<br>jobs, invoices, claims]
+  C --> R[family/price.js<br>price rules]
   A --> S[store.js]
   S --> L[(localStorage<br>clients, quotes, jobs)]
   S --> I[(IndexedDB<br>recordings and files)]
@@ -23,11 +24,12 @@ flowchart LR
 
 ## Units and money
 - Sizes are kept in metres and shown in metres or feet.
+- The price rules are in `prototype/family/price.js`. All apps of All Hands Build share them, so do not change them only here. [The rules in words](../prototype/family/price.md).
 - Money is rounded to cents on each line, then added. So the lines on paper always make the total.
 - A claim is worked out from the start of the job, less the claim before. Small rounding differences do not grow.
 
 ## What was sent does not change
-When a quote is sent, it gets a copy of the rates and the tax (`rates`). `quote()` uses that copy before the one in Settings. The job takes the same copy, and its invoices and claims use it. A sent claim is stored whole. Data from an older version gets its copy once, when it opens (`freeze()`).
+When a quote is sent, it gets a copy of the rates and the tax (`rates`). `quote()` uses that copy before the one in Settings (`ratesOf()`). The job takes the same copy, and its invoices and claims use it. A sent claim is stored whole. Data from an older version gets its copy once, when it opens (`freeze()`).
 
 ## Drawing the screen
 The address after `#/` chooses the page. After each change, `draw()` makes the page again from the data, and puts the keyboard focus back. All text that a person typed goes through `esc()` before it goes in the page.
@@ -36,7 +38,7 @@ The address after `#/` chooses the page. After each change, `draw()` makes the p
 One object under the key `trade-demo-2` in `localStorage`. Recordings are in the IndexedDB database `trade-demo`. If the browser blocks both, the demo works until you close the page.
 
 ## The painting example
-`prototype/painting/` is a separate small demo for one trade: rooms, coats, hours and cans to buy. It has its own sums, and it does take doors and windows off the wall area. The main demo does not.
+`prototype/painting/` is a separate small demo for one trade: rooms, coats, hours and cans to buy. It measures in its own way, and it does take doors and windows off the wall area. Then it uses the same price rules as the main demo, with the price in whole dollars. The main demo does not.
 
 ## Tests
-`npm test` runs `*.test.js`: sums, sample data and the web server. The screens have no automatic test in this repository, except `prototype/flow.check.js`, which you run by hand in a browser.
+`npm test` runs `*.test.js`: the shared price cases, jobs and claims, the totals of the sample data, and the web server. The screens have no automatic test in this repository, except `prototype/flow.check.js`, which you run by hand in a browser.

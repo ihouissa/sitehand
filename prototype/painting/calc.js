@@ -1,7 +1,7 @@
-// All sums for a quote. No AI here. Works in the company's own units: ft, sq ft, gal or m, m2, L.
+// A painter's measures: rooms, coats, hours and cans. No AI here. The price rules are in ../family/price.js. Works in the company's own units: ft, sq ft, gal or m, m2, L.
+import { round as cents, totals } from '../family/price.js';
 export const SURFACES = ['walls', 'ceiling', 'base', 'doors', 'windows'];
 const r1 = (n) => Math.round((n + 1e-9) * 10) / 10;
-export const cents = (n) => Math.round((n + 1e-9) * 100) / 100;
 
 /** What there is to paint in a room. Null when a size is missing. */
 export function measure(room, s) {
@@ -67,21 +67,25 @@ export function estimate(rooms, s) {
   const paint = [...need.values()].map((p) => ({ ...p, ...cans(p.amount, s.products[p.product].cans) }));
   const paintCost = cents(paint.reduce((a, p) => a + p.cost, 0));
 
-  const labour = cents(hours * s.charge);
-  const materials = cents((paintCost + (hours > 0 ? s.sundries : 0)) * (1 + s.markup));
   const materialsCost = cents(paintCost + (hours > 0 ? s.sundries : 0));
-  const worked = Math.round(labour + materials);
-  const extraPrices = extras.map((x) => {
-    const paintPart = x.paint.reduce((a, p) => { const c = s.products[p.product].cans; const u = c.find((k) => k.main) ?? c[0]; return a + p.amount * (1 + s.spare) * (u.price / u.size); }, 0);
-    return { ...x, price: Math.round(x.hours * s.charge + paintPart * (1 + s.markup)) };
-  });
-  return { missing, lines, extraRoom, hours, paint, paintCost, labour, materials, materialsCost, worked, extras: extraPrices };
+  // An extra pays for the paint that it uses, not for whole cans.
+  const asked = extras.map((x) => ({ ...x, id: `${x.room}-${x.item.surface}`, mat: x.paint.reduce((a, p) => { const c = s.products[p.product].cans, u = c.find((k) => k.main) ?? c[0]; return a + p.amount * (1 + s.spare) * (u.price / u.size); }, 0) }));
+  const e = { missing, lines, extraRoom, hours, paint, paintCost, materialsCost, extras: asked }, t = price(e, s);
+  return { ...e, labour: t.rows[0].sell, materials: t.rows[1].sell, worked: t.worked, extras: asked.map((x) => ({ ...x, price: t.rows.find((r) => r.id === x.id).sell })) };
 }
 
-/** What the painter's final price means: tax, profit, and earnings for each hour. */
-export function price(est, s, own) {
-  const net = own ?? est.worked;
-  const tax = cents(net * s.tax.rate);
-  const profit = cents(net - est.materialsCost - est.hours * s.cost);
-  return { net, tax, total: cents(net + tax), profit, perHour: est.hours ? cents((net - est.materialsCost) / est.hours) : 0, margin: net ? profit / net : 0 };
+export const rates = (s) => ({ charge: s.charge, wage: s.cost, markup: s.markup, tax: s.tax.rate, taxName: s.tax.name });
+/** The painter's numbers as lines for the shared price rules. The price goes to whole dollars. `own` is the price that the painter typed.
+    `names` gives the words: { work, paint, extra(x) }. */
+export function asEstimate(e, s, own = null, picks = [], names = {}) {
+  const est = {
+    step: 1, picks, adjust: 0, sections: [
+      { id: 'work', name: 'Work', lines: [{ id: 'hours', name: names.work ?? 'Work', unit: 'each', qty: 1, hours: e.hours }, { id: 'paint', name: names.paint ?? 'Paint', unit: 'each', qty: 1, mat: e.materialsCost }] },
+      ...(e.extras?.length ? [{ id: 'extras', name: 'Extras the client can add', lines: e.extras.map((x) => ({ id: x.id, name: names.extra?.(x) ?? x.id, unit: 'each', qty: 1, hours: x.hours, mat: x.mat, step: 1, option: true })) }] : []),
+    ],
+  };
+  if (own != null) est.adjust = cents(own - totals(est, rates(s), []).worked);
+  return est;
 }
+/** What the price means: tax, what is left, and earnings for each hour. */
+export const price = (e, s, own, picks) => totals(asEstimate(e, s, own, picks), rates(s));

@@ -37,8 +37,8 @@ test('rejected rooms, open questions and extras are not in the price', () => {
   assert.equal(more.worked, base.worked); assert.equal(more.extras.length, 1); assert.ok(more.extras[0].price > 0);
 });
 test('price: tax, profit and own price', () => {
-  const nz = settings('nz'), e = { hours: 10, materialsCost: 100, worked: 1000 };
-  const p = price(e, nz); assert.equal(p.tax, 150); assert.equal(p.total, 1150); assert.equal(p.profit, 1000 - 100 - 10 * nz.cost);
+  const nz = settings('nz'), e = { hours: 10, materialsCost: 100 };
+  const p = price(e, nz, 1000); assert.equal(p.tax, 150); assert.equal(p.total, 1150); assert.equal(p.profit, 1000 - 100 - 10 * nz.cost);
   assert.equal(price(e, nz, 900).perHour, 80);
 });
 test('both sample houses give a sensible quote once the height is known', () => {

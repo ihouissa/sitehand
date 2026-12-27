@@ -7,6 +7,7 @@
   const ok = async () => { await click('#sheet .fam-dialog-foot .fam-btn:last-child'); if ($('#sheet').open) o.push('SHEET: ' + $('#sheet [role=alert]').textContent); };
   const at = async (h) => { location.hash = '#/' + h; await w(130); };
   const text = (s) => $(s).innerText.replace(/\n+/g, ' | ');
+  window.confirm = () => true; // on some days a person already has a visit, and the app asks
   try {
     await at('walk/w1');
     await click('[data-act=talk]'); await w(1800); o.push('recording: ' + !!$('.sh-rec') + ' ' + $('#clock').textContent);

@@ -1,45 +1,15 @@
-// All sums. No AI here. Sizes are kept in metres, money in dollars rounded to cents on every line.
-export const cents = (n) => Math.round((n + Math.sign(n) * 1e-9) * 100) / 100;
+// Jobs, invoices, claims and measures. Sizes are kept in metres. The price rules are in family/price.js, the same for every app.
+import { round as cents, line, lines, totals as quote, ratesOf, keepRates as keep, setPrice, send as sendQuote, takeBack as reopenQuote } from './family/price.js';
+export { cents, line, lines, quote, ratesOf, setPrice, sendQuote, reopenQuote };
 export const FEET = { m2: 10.76391, m: 3.28084, each: 1, hour: 1 };
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
-
-/** What a sent quote, its job and its invoices keep. A later change in Settings does not touch them. */
-const keep = ({ charge, wage, markup, tax, taxName }) => ({ charge, wage, markup, tax, taxName });
-/** The rates of this quote or job: its own when it has them, else the ones in Settings. */
-export const ratesOf = (x, set) => (x?.rates ? { ...set, ...x.rates } : set);
-
-/** One line. A line has its own rate, or is built from hours and materials. */
-export function line(l, set) {
-  if (!(l.qty > 0)) return { ready: false, sell: 0, cost: 0, hours: 0, mat: 0, known: true };
-  const known = l.hours != null, hours = l.qty * (l.hours ?? 0), mat = l.qty * (l.mat ?? 0);
-  const sell = l.rate != null ? l.qty * l.rate : hours * set.charge + mat * (1 + set.markup);
-  return { ready: true, known, hours, mat: cents(mat), sell: cents(sell), cost: known ? cents(hours * set.wage + mat) : 0 };
-}
-export const lines = (q) => q.sections.flatMap((s) => s.lines);
-
-/** A whole quote. Extras count only when the client picked them. */
-export function quote(q, settings, picks = q.picks ?? []) {
-  const set = ratesOf(q, settings);
-  const used = lines(q).filter((l) => !l.option || picks.includes(l.id)).map((l) => ({ l, c: line(l, set) }));
-  const worked = cents(sum(used, (x) => x.c.sell)), net = cents(worked + (q.adjust ?? 0)), tax = cents(net * set.tax);
-  const known = used.filter((x) => x.c.known), cost = cents(sum(known, (x) => x.c.cost));
-  return {
-    set, worked, net, tax, total: cents(net + tax), deposit: cents((net + tax) * (q.deposit ?? 0)), hours: sum(used, (x) => x.c.hours), cost,
-    unknown: used.length - known.length, profit: cents(net - cost),
-    missing: used.filter((x) => !x.c.ready).map((x) => x.l.id), count: used.length,
-  };
-}
-
-export function sendQuote(q, set, day) { q.state = 'sent'; q.day = day; q.picks = []; q.rates = keep(set); }
-/** Back to a draft: it takes the rates in Settings again. */
-export function reopenQuote(q) { q.state = 'draft'; q.picks = []; delete q.rates; delete q.day; }
 
 /** The job from an accepted quote: the same lines, prices and rates. */
 export function jobFrom(q, settings, { id, no, name = (l) => l.name, out = [] }) {
   const t = quote(q, settings), home = q.kind === 'home';
   const j = {
-    id, no, clientId: q.clientId, title: q.title, kind: q.kind, po: q.po ?? '', state: 'plan', retention: home ? 0 : q.retention ?? 0, quoteId: q.id, rates: keep(t.set), total: t.total, net: t.net, deposit: home ? t.deposit : 0, out,
-    lines: lines(q).filter((l) => !l.option || q.picks.includes(l.id)).map((l) => { const c = line(l, t.set); return { id: l.id, name: name(l), value: c.sell, hours: c.known ? c.hours : null, done: false }; }),
+    id, no, clientId: q.clientId, title: q.title, kind: q.kind, po: q.po ?? '', state: 'plan', retention: home ? 0 : q.retention ?? 0, quoteId: q.id, rates: keep(t.rates), total: t.total, net: t.net, deposit: home ? t.deposit : 0, out,
+    lines: lines(q).filter((l) => !l.option || q.picks.includes(l.id)).map((l) => { const c = line(l, t.rates); return { id: l.id, name: name(l), value: c.sell, hours: c.known ? c.hours : null, done: false }; }),
     changes: [], claims: [], time: [], costs: [], invoices: [],
   };
   if (q.adjust) j.lines.push({ id: `${id}-price`, name: 'Price change agreed in the quote', value: q.adjust, hours: null, done: true });
