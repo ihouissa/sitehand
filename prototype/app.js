@@ -1,5 +1,6 @@
 import { st, save, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
-import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, weekDays } from './calc.js';
+import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, sendClaim, weekDays } from './calc.js';
+import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
 
@@ -22,6 +23,8 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOStri
 /** A long date, some days after `day`. A thing that was sent keeps its day. */
 const dayPlus = (day, n) => { const d = new Date(`${day ?? iso(new Date())}T12:00`); d.setDate(d.getDate() + n); return date(iso(d), { day: 'numeric', month: 'long', year: 'numeric' }); };
 const cl = (x) => find('clients', x.clientId);
+/** The shared price builder, in the units of this country. */
+const pb = () => priceBuilder({ locale: st.set.locale, units: us() ? { m2: { name: 'sq ft', per: FEET.m2 }, m: { name: 'ft', per: FEET.m } } : {} });
 
 const PIC = {
   bath: '<path fill="#cfd8da" d="M0 0h320v180H0z"/><path fill="#eef1ef" d="M0 0h320l-46 46H46z"/><g fill="#56604f" opacity=".55"><circle cx="196" cy="20" r="11"/><circle cx="216" cy="28" r="7"/><circle cx="180" cy="31" r="6"/><circle cx="231" cy="16" r="5"/></g><path fill="#fff" stroke="#8d9a9c" stroke-width="2" d="M130 10h36v20h-36z"/><path d="M136 15h24M136 20h24M136 25h24" stroke="#8d9a9c" stroke-width="2"/><path fill="#8f8a80" d="M0 180l46-36h228l46 36z"/><path fill="#fff" stroke="#9aa6a8" stroke-width="2" d="M66 104h70v44H66z"/><path fill="#a98d6d" d="M74 116h54v32H74z"/><path fill="#b9cbd1" stroke="#fff" stroke-width="4" d="M206 62h52v86h-52z"/>',
@@ -147,13 +150,10 @@ const V = {
   quote(id) {
     const q = find('quotes', id); if (!q) return V.quotes();
     const t = sums(q, st.set), w = q.walkId && find('walks', q.walkId), left = w ? todo(w) : 0, at = tab[id] ?? 'build', locked = q.state !== 'draft', d = `data-q="${id}"`;
-    const ln = (l) => { const c = lineSum(l, t.set), how = l.rate != null ? `${cash(l.rate / f(l.unit))} ${l.unit === 'each' ? 'each' : `a ${unitName(l.unit)}`}` : l.unit === 'hour' ? `${cash(t.set.charge)} an hour` : `${num(c.hours, 2)} h + ${cash(c.mat)} materials`;
-      return `<button type="button" class="sh-line" data-act="line" ${d} data-id="${l.id}" ${locked ? 'disabled' : ''}><span>${esc(l.name)}${l.option ? ` ${tag('Extra')}` : ''}</span><b>${c.ready ? cash(c.sell) : state('soon', 'Size?')}</b><span class="fam-soft fam-small">${qtyText(l)}, ${how}</span></button>`; };
-    const stop = left || t.missing.length || !t.count, why = left ? 'Deal with the walk-through before you send this.' : t.missing.length ? 'A size is missing. Add it before you send this.' : 'Add some work before you send this.';
-    const body = at === 'build' ? `${stop && !locked ? note(`<b>${why}</b>${left ? `<span>${plural(left, 'thing')} ${left === 1 ? 'is' : 'are'} not in this quote yet.</span>` : ''}`) : ''}
-      <div class="fam-two"><div class="fam-stack sh-wide">${q.sections.map((s) => `<section><div class="sh-row" style="margin-bottom:8px"><h2>${esc(s.name)}</h2><span class="fam-soft">${cash(cents(s.lines.filter((l) => !l.option).reduce((a, l) => a + lineSum(l, t.set).sell, 0)))}</span></div>${s.lines.map(ln).join('') || empty('No work here yet.')}${locked ? '' : `<div class="fam-line" style="margin-top:8px">${btn('From price list', `data-act="additem" ${d} data-s="${s.id}"`, { icon: 'prices' })}${btn('Measure a room', `data-act="measure" ${d} data-s="${s.id}"`, { icon: 'measure' })}${btn('Own line', `data-act="addown" ${d} data-s="${s.id}"`, { icon: 'add' })}</div>`}</section>`).join('')}${locked ? '' : `<p>${btn('Add a room, place or stage', `data-act="addsection" ${d}`, { k: 'quiet', icon: 'add' })}</p>`}</div>
-      <div class="fam-stack"><section class="fam-card" aria-label="Price"><p class="fam-soft">Client pays</p><p class="fam-figure">${cash(t.total)}</p>${locked ? '' : field('own', 'Your price, before tax', t.net, `inputmode="decimal" data-num="own" ${d}`)}${facts([['Worked out', cash(t.worked)], q.adjust ? ['Your change', cash(q.adjust)] : null, [`${t.set.taxName}, ${num(t.set.tax * 100)}%`, cash(t.tax)]])}</section>
-      <section class="fam-card" aria-label="For you only"><h3>For you only</h3>${facts([['Hours of work', num(t.hours)], ['Wages and materials', cash(t.cost)], t.unknown ? null : ['Left for you and overheads', `<b>${cash(t.profit)}</b>`]])}${t.unknown ? `<p class="fam-soft fam-small">${plural(t.unknown, 'line')} ${t.unknown === 1 ? 'uses' : 'use'} a set rate. Add hours and materials to ${t.unknown === 1 ? 'it' : 'them'} to see your profit.</p>` : ''}</section></div></div>`
+    const stop = left || !t.complete, why = left ? 'Deal with the walk-through before you send this.' : 'Add some work before you send this.';
+    const body = at === 'build' ? `${(left || !t.count) && !locked ? note(`<b>${why}</b>${left ? `<span>${plural(left, 'thing')} ${left === 1 ? 'is' : 'are'} not in this quote yet.</span>` : ''}`) : ''}
+      <div class="fam-two"><div class="fam-stack sh-wide">${pb().lines(q, st.set, { locked, tools: locked ? null : (p) => `${btn('From price list', `data-act="additem" ${d} data-s="${p.id}"`, { icon: 'prices' })}${btn('Measure a room', `data-act="measure" ${d} data-s="${p.id}"`, { icon: 'measure' })}${btn('Own line', `data-act="addown" ${d} data-s="${p.id}"`, { icon: 'add' })}` })}${locked ? '' : `<p>${btn('Add a room, place or stage', `data-act="addsection" ${d}`, { k: 'quiet', icon: 'add' })}</p>`}</div>
+      <div class="fam-stack">${pb().price(q, st.set, { locked })}${pb().yours(q, st.set)}</div></div>`
       : at === 'terms' ? `<div class="fam-stack sh-form"><div class="fam-field"><span class="fam-label">Who is this for?</span>${seg('Who is this for?', [['home', 'Homeowner, landlord', q.kind === 'home', locked], ['builder', 'Main contractor', q.kind === 'builder', locked]], `data-act="kind" ${d}`)}</div>${q.kind === 'home' ? field('dep', 'Deposit, % of the total', num((q.deposit ?? 0) * 100), `inputmode="decimal" data-num="deposit" ${d}`, '', locked) : field('po', 'Their order number', q.po ?? '', `data-text="po" ${d}`, '', locked) + field('ret', 'Money they keep back, %', num((q.retention ?? 0) * 100), `inputmode="decimal" data-num="retention" ${d}`, 'You are paid each month for the work done. They keep this part until the work is proved good.', locked)}</div>`
       : `<div class="sh-paper">${doc(q, false)}</div>`;
     const act = q.state === 'draft' ? (left ? btn(`Deal with ${plural(left, 'thing')}`, `data-to="walk/${w.id}/check"`, { k: 'main' }) : at === 'look' ? btn('Approve and send', `data-act="send" ${d}`, { k: 'main', icon: 'send', off: !!stop }) : btn('Read it before you send', `data-act="tab" data-id="${id}" data-v="look"`, { k: 'main' })) : q.state === 'sent' ? btn('Open the client’s page', `data-to="client/${id}"`, { k: 'main' }) + btn('Take back and change', `data-act="reopen" ${d}`) : btn('Open the job', `data-to="job/${q.jobId}"`, { k: 'main', icon: 'jobs' });
@@ -230,14 +230,14 @@ function capHtml(w, c, brief) {
 function doc(q, live) {
   const picks = live ? q.picks : [], t = sums(q, st.set, picks), w = q.walkId && find('walks', q.walkId), pts = (s) => (w ? w.points.filter((p) => p.state === s) : []), b = q.kind === 'builder', extras = lines(q).filter((l) => l.option), yes = q.state === 'yes';
   const h = hero(q, `<h1 ${live ? 'tabindex="-1"' : ''}>${esc(q.title)}</h1>`), part = (name, body) => `<h2 class="fam-group-title">${name}</h2>${body}`;
-  const price = (l) => { const c = lineSum(l, t.set); return c.ready ? cash(c.sell) : 'No size yet'; };
+  const price = (l) => { const c = lineSum(l, t.rates); return c.ready ? cash(c.sell) : 'No size yet'; };
   return `<article data-paper><p style="margin-bottom:12px">${company}</p>${h || `<h1 ${live ? 'tabindex="-1"' : ''}>${esc(q.title)}</h1>`}
     <div class="fam-doc-cols"><div><p>For ${esc(cl(q).name)}, ${esc(cl(q).where)}<br><span class="fam-soft">Quote ${q.no}, ${dayPlus(q.day, 0)}${b && q.po ? `. Order number ${esc(q.po)}` : ''}</span></p>
       ${q.sections.filter((s) => s.lines.some((l) => !l.option)).map((s) => part(esc(s.name), `<table class="fam-table"><thead class="fam-hide"><tr><th>Work</th><th>Price</th></tr></thead><tbody>${s.lines.filter((l) => !l.option).map((l) => `<tr><td>${esc(workName(l))}</td><td class="end">${price(l)}</td></tr>`).join('')}</tbody></table>`)).join('')}
       ${q.adjust ? part(q.adjust < 0 ? 'Discount' : 'Other costs', `<table class="fam-table"><tbody><tr><td>${q.adjust < 0 ? 'Taken off the price' : 'Added to the price'}</td><td class="end">${cash(q.adjust)}</td></tr></tbody></table>`) : ''}
       ${extras.length ? part('You can add', extras.map((l) => { const on = picks.includes(l.id); return live && q.state === 'sent' ? `<label class="fam-extra"><input class="fam-check" type="checkbox" data-pick="${l.id}" data-q="${q.id}" ${on ? 'checked' : ''}><span>${esc(workName(l))}</span><span>${price(l)}</span></label>` : `<div class="fam-extra" style="cursor:auto"><span>${esc(workName(l))}</span>${on ? state('ok', 'Added') : ''}<span>${price(l)}</span></div>`; }).join('')) : ''}
       ${pts('out').length ? part('Not included', `<ul>${pts('out').map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>`) : ''}${pts('ask').length ? part('Please tell us', `<ul>${pts('ask').map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>`) : ''}</div>
-      <aside class="fam-card" aria-label="Total"><p class="fam-soft">Total</p><p class="fam-figure" data-total aria-live="polite">${st.set.cur.slice(0, 2)}${full(t.total)}</p>${facts([['Before tax', full(t.net)], [`${t.set.taxName}, ${num(t.set.tax * 100)}%`, full(t.tax)], ...(!b && t.deposit ? [['To pay now', full(t.deposit)], ['At the end', full(cents(t.total - t.deposit))]] : [])])}<p class="fam-soft fam-small">${b ? `Paid monthly for work done${q.retention ? `, ${num(q.retention * 100)}% kept back` : ''}. ` : ''}Good until ${dayPlus(q.day, 30)}.</p>
+      <aside class="fam-card" aria-label="Total"><p class="fam-soft">Total</p><p class="fam-figure" data-total aria-live="polite">${st.set.cur.slice(0, 2)}${full(t.total)}</p>${facts([['Before tax', full(t.net)], [`${t.rates.taxName}, ${num(t.rates.tax * 100)}%`, full(t.tax)], ...(!b && t.deposit ? [['To pay now', full(t.deposit)], ['At the end', full(cents(t.total - t.deposit))]] : [])])}<p class="fam-soft fam-small">${b ? `Paid monthly for work done${q.retention ? `, ${num(q.retention * 100)}% kept back` : ''}. ` : ''}Good until ${dayPlus(q.day, 30)}.</p>
       ${live ? (yes ? `<p class="fam-decided" role="status">${I.check}Accepted. Thank you, ${esc(q.signed)}</p>${btn('Back to your side: open the job', `data-to="job/${q.jobId}"`)}` : `<div class="fam-field"><label class="fam-label" for="sign">Type your name to accept</label><input class="fam-input" id="sign" autocomplete="off" aria-describedby="err"><span class="fam-error" id="err" role="alert"></span></div>${btn('Accept the quote', `data-act="accept" data-q="${q.id}"`, { k: 'main', wide: true })}`) : ''}</aside></div></article>`;
 }
 
@@ -299,12 +299,11 @@ async function talk(id) {
   s.getAudioTracks()[0].onended = () => r.state !== 'inactive' && r.stop();
   r.start(1000); recording = r; draw(); clock = setInterval(() => { const e = document.getElementById('clock'); if (e) e.textContent = mmss((Date.now() - from) / 1000); }, 500);
 }
-const lineForm = (q, l, isNew, s) => { const k = f(l.unit), v = (n, d = 2) => (n == null ? '' : Number(n.toFixed(d)));
-  ask(isNew ? 'Add work' : 'Change this line', [['name', 'What', l.name], ['qty', `How much (${unitName(l.unit)})`, v(l.qty == null ? null : l.qty * k), 'num'], ['rate', `Set price, ${l.unit === 'each' ? 'each' : `for one ${unitName(l.unit)}`}. Leave empty to use hours`, v(l.rate == null ? null : l.rate / k, 4), 'num'], ['hours', `Hours ${l.unit === 'each' ? 'each' : `for one ${unitName(l.unit)}`}`, v(l.hours == null ? null : l.hours / k, 4), 'num'], ['mat', `Materials ${l.unit === 'each' ? 'each' : `for one ${unitName(l.unit)}`}, $`, v(l.mat == null ? null : l.mat / k, 4), 'num'], ['option', 'Extra: the client chooses', l.option, 'check']], (d) => {
-    const qty = parse(d.qty), rate = parse(d.rate), hours = parse(d.hours), mat = parse(d.mat);
-    if (!d.name.trim()) return 'Say what the work is.'; if (!(qty > 0)) return 'Add how much.'; if (rate == null && hours == null && mat == null) return 'Add a price, or hours and materials.'; if ([rate, hours, mat].some((n) => n < 0)) return 'Use numbers above zero.';
-    Object.assign(l, { name: d.name.trim(), qty: qty / k, rate: rate == null ? null : rate * k, hours: hours == null ? (rate == null ? 0 : null) : hours * k, mat: mat == null ? null : mat * k, option: !!d.option }); if (isNew) s.lines.push(l);
-  }, isNew ? { save: 'Add' } : { del: () => { q.sections.forEach((x) => { x.lines = x.lines.filter((y) => y !== l); }); for (const w of st.walks) for (const p of w.points) if (p.lineIds?.includes(l.id)) { p.lineIds = p.lineIds.filter((y) => y !== l.id); if (!p.lineIds.length) p.state = 'open'; } } }); };
+/** The form of one line. The fields, the sum that shows while you type, and the checks come from the shared price builder. */
+const lineForm = (q, l, isNew, s) => { const b = pb(), set = ratesOf(q, st.set);
+  ask(isNew ? 'Add work' : 'Change this line', [], (d) => { const r = b.read(d, l); if (r.problem) return r.problem; Object.assign(l, r.line); if (isNew) s.lines.push(l); },
+    { intro: b.fields(l, set), ...(isNew ? { save: 'Add' } : { del: () => { q.sections.forEach((x) => { x.lines = x.lines.filter((y) => y !== l); }); for (const w of st.walks) for (const p of w.points) if (p.lineIds?.includes(l.id)) { p.lineIds = p.lineIds.filter((y) => y !== l.id); if (!p.lineIds.length) p.state = 'open'; } } }) });
+  b.live($sheet.querySelector('form'), l, set); };
 
 const A = {
   tab: (d) => { tab[d.id] = d.v; draw(); scrollTo(0, 0); },
@@ -324,7 +323,6 @@ const A = {
   newwalk: () => ask('New walk-through', [['clientId', 'Client', st.clients[0].id, clientOpts()], ['title', 'What is the job?', ''], ['area', 'First room or place', '']], (x) => { if (!x.title.trim()) return 'Say what the job is.'; const c = find('clients', x.clientId), a = x.area.trim() || 'General', w = { id: uid('w'), clientId: c.id, title: x.title.trim(), date: 'Today', areas: [a], caps: [], points: [], quoteId: uid('q') }; st.walks.unshift(w); st.quotes.unshift(blankQuote(w.quoteId, c, w.title, w.id, a)); to(`walk/${w.id}`); return false; }, { save: 'Start' }),
   newquote: () => ask('New quote', [['clientId', 'Client', st.clients[0].id, clientOpts()], ['title', 'What is the job?', '']], (x) => { if (!x.title.trim()) return 'Say what the job is.'; const q = blankQuote(uid('q'), find('clients', x.clientId), x.title.trim(), null, 'Work'); st.quotes.unshift(q); to(`quote/${q.id}`); return false; }),
   newclient: () => ask('New client', [['name', 'Name', ''], ['kind', 'Who are they?', 'home', [['home', 'Homeowner or landlord'], ['builder', 'Main contractor']]], ['where', 'Address', ''], ['phone', 'Phone', ''], ['note', 'Good to know', '']], (x) => { if (!x.name.trim()) return 'Type a name.'; st.clients.push({ id: uid('c'), ...x, name: x.name.trim(), phone: x.phone || 'Phone not set' }); }),
-  line: (d) => { const q = find('quotes', d.q); lineForm(q, lines(q).find((l) => l.id === d.id), false); },
   additem: (d) => { const q = find('quotes', d.q), s = q.sections.find((x) => x.id === d.s); ask(`Add to ${s.name}`, [['item', 'From your price list', '', itemOpts()]], (x) => { setTimeout(() => lineForm(q, lineOf(x.item, null), true, s)); return false; }, { save: 'Next' }); },
   addown: (d) => { const q = find('quotes', d.q); lineForm(q, { id: uid('l'), name: '', unit: 'each', qty: 1, hours: null, mat: null, rate: null, option: false }, true, q.sections.find((x) => x.id === d.s)); },
   measure: (d) => { const s = find('quotes', d.q).sections.find((x) => x.id === d.s), u = us() ? 'ft' : 'm'; ask('Measure a room', [['l', `Length, ${u}`, '', 'num'], ['w', `Width, ${u}`, '', 'num'], ['h', `Height, ${u}`, '', 'num'], ['wall', 'Walls: paint, 2 coats', true, 'check'], ['ceil', 'Ceiling: paint, 2 coats', false, 'check'], ['edge', 'Skirting or baseboard: paint', false, 'check']], (x) => { const k = us() ? FEET.m : 1, [a, b, c] = [x.l, x.w, x.h].map((n) => parse(n) / k); if (!(a > 0 && b > 0 && c > 0)) return 'Type all three sizes.'; if (!x.wall && !x.ceil && !x.edge) return 'Choose what to paint.'; const r = room({ l: a, w: b, h: c }); for (const [on, id, n] of [[x.wall, 'pwall', r.walls], [x.ceil, 'pceil', r.ceiling], [x.edge, 'pedge', r.edge]]) if (on) s.lines.push(lineOf(id, n)); }, { save: 'Add', intro: '<p class="fam-soft fam-small">Doors and windows stay in the wall area. Painters do this because cutting in around them takes time.</p>' }); },
@@ -365,8 +363,15 @@ $app.addEventListener('change', (e) => {
   if (d.pct) { if (n != null) find('jobs', d.j).claims.find((c) => c.id === d.c).pct[d.pct] = Math.min(100, Math.max(0, n)); drawSoon(); }
   if (d.text) { find('quotes', d.q)[d.text] = t.value.trim(); save(); }
   if (d.num) { const q = d.q && find('quotes', d.q);
-    if (n != null && n >= 0) { if (d.num === 'own') q.adjust = cents(n - sums(q, st.set).worked); else if (d.num === 'deposit' || d.num === 'retention') q[d.num] = Math.min(100, n) / 100; else if (d.num === 'markup' || d.num === 'tax') st.set[d.num] = n / 100; else st.set[d.num] = n; }
+    if (n != null && n >= 0) { if (d.num === 'deposit' || d.num === 'retention') q[d.num] = Math.min(100, n) / 100; else if (d.num === 'markup' || d.num === 'tax') st.set[d.num] = n / 100; else st.set[d.num] = n; }
     drawSoon(); }
+});
+// The price builder on the page of a quote
+const shownQuote = () => { const q = find('quotes', location.hash.split('/')[2]); return q?.state === 'draft' ? q : null; };
+onPrice($app, {
+  line: ({ id }) => { const q = shownQuote(); if (q) lineForm(q, lines(q).find((l) => l.id === id), false); },
+  own: (n) => { const q = shownQuote(); if (q && n != null) setPrice(q, st.set, n); drawSoon(); },
+  useWorked: () => { const q = shownQuote(); if (q) q.adjust = 0; draw(); },
 });
 // Arrow keys move between tabs
 $app.addEventListener('keydown', (e) => { if (e.target.role !== 'tab' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const all = [...e.target.parentElement.children], n = all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length], { id, v } = n.dataset; n.click(); [...$app.querySelectorAll('[role=tab]')].find((x) => x.dataset.id === id && x.dataset.v === v)?.focus(); });

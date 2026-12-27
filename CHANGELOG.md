@@ -9,4 +9,6 @@ The first public version: a demo that runs in the browser.
 - Jobs with visits, hours, costs and changes.
 - Invoices for homeowners and monthly claims for main contractors.
 - Schedule shows any week, not only this one, and says how many visits come later.
+- One price builder for the quote and the painting example, with outside costs, the sum while you type, and a clear word when a size or a price is missing.
+- In feet, opening a line and saving it does not change its price any more.
 - Price list for any trade. New Zealand and United States units and money.
