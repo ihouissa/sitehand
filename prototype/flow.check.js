@@ -47,6 +47,12 @@
     await at('job/j2'); await click('[data-act=visit]'); set('#k-day', next); await ok();
     await at('plan'); await click('[data-act=week][data-v="1"]'); const nextWeek = seen(); await click('[data-act=week][data-v="0"]');
     o.push('visits next week: ' + nextWeek + ', this week: ' + seen()); if (nextWeek !== 1 || seen() !== 2) o.push('ERROR the visit next week is not in its week');
+    // A wrong number stays in its box with a word, and is not used. After a change, the next box keeps its selection, so typing replaces the number
+    await at('job/j1'); await click('[role=tab]', 3); await click('[data-act=newclaim]'); const box = $('[data-pct=x4]').value; set('[data-pct=x4]', '30'); await w(350); const due = text('.fam-sum');
+    set('[data-pct=x4]', '3010'); await w(350); const held = $('[data-pct=x4]').value === '3010' && $('[aria-invalid=true]') && text('.fam-sum') === due; await click('[data-act=sendclaim]'); const unsent = !!$('[data-act=sendclaim]');
+    set('[data-pct=x4]', '20%'); $('[data-pct=x2]').focus(); $('[data-pct=x2]').select(); await w(350); const e = document.activeElement;
+    const kept = e.dataset.pct === 'x2' && e.selectionStart === 0 && e.selectionEnd === e.value.length, used = $('[data-pct=x4]').value === '20';
+    o.push('wrong number: ' + [!!held, unsent, kept, used]); if (!held || !unsent || !kept || !used) o.push('ERROR a number box lost or changed what was typed'); set('[data-pct=x4]', box); await w(350);
     // New rates: nothing that was sent may change
     const sent = async () => { const r = []; for (const h of ['client/q1', 'client/q2', 'quote/q3', 'claim/j1/k2', 'money']) { await at(h); r.push(text('main')); } const j = $$('.fam-row').map((x) => x.dataset.to).filter((x) => x?.startsWith('invoice/')); for (const h of j) { await at(h); r.push(text('main')); } return r.join(' # ').replace(/Ready to send \| [^|]*\|/g, ''); };
     const rate = async (charge, tax) => { await at('more'); set('#s-charge', charge); await w(300); set('#s-tax', tax); await w(300); };
