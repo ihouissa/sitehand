@@ -1,5 +1,5 @@
 import { st, save, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
-import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, sendClaim, weekDays } from './calc.js';
+import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, sendClaim, weekDays, readNumber } from './calc.js';
 import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
@@ -261,18 +261,37 @@ function doc(q, live) {
 }
 
 // ---- draw ---------------------------------------------------------------------
-let last = null, later = null;
-const drawSoon = () => { clearTimeout(later); later = setTimeout(draw, 250); };
+let last = null, later = null, typing = null;
+/** Draws after a change, but not under the hands of a person who already types in the next box. */
+const drawSoon = () => { clearTimeout(later); later = setTimeout(() => (typing && typing === document.activeElement ? drawSoon() : draw()), 250); };
+/** Number boxes with text that is not used, because it is wrong: { text, problem } for each one. They stay as typed until corrected. */
+const wrong = new Map(), boxKey = (el) => el.dataset.pct ?? el.dataset.num;
+function showWrong(now) {
+  $app.querySelectorAll('[data-num],[data-pct]').forEach((el) => {
+    const key = boxKey(el), w = wrong.get(key), id = `wrong-${key}`; document.getElementById(id)?.remove();
+    if (!w) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); return; }
+    if (el.value !== w.text) el.value = w.text;
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id);
+    const p = Object.assign(document.createElement('span'), { id, className: 'fam-error', textContent: w.problem }); if (key === now) p.setAttribute('role', 'alert');
+    (el.closest('tr')?.cells[0] ?? el.parentElement).append(p);
+  });
+}
+/** Leaving a page with a wrong number: the old number stays, so say it. */
+const dropWrong = () => { const [w] = wrong.values(); wrong.clear(); if (w) toast(`“${w.text}” was not saved. The number before it stays.`); };
 function draw() {
   clearTimeout(later);
   const [v = 'today', ...args] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), key = location.hash, same = key === last, a = document.activeElement, had = a && $app.contains(a);
   const mark = same && had ? (a.id ? `#${CSS.escape(a.id)}` : [...a.attributes].filter((x) => x.name.startsWith('data-') && x.name !== 'data-kind').map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('')) : '';
+  const picked = mark && a.matches('input:not([type=checkbox])') ? [a.selectionStart, a.selectionEnd] : null;
+  if (!same) dropWrong();
   const slid = same ? [...$app.querySelectorAll('.fam-seg')].map((x) => x.scrollLeft) : [];
   $app.innerHTML = (Object.hasOwn(V, v) && v !== 'check' ? V[v] : V.today)(...args);
   $app.querySelectorAll('.fam-seg').forEach((x, i) => { if (slid[i]) x.scrollLeft = slid[i]; });
   if (!same) scrollTo(0, 0);
   // Keep the keyboard in its place. If that thing is gone, go to the title.
   const back = (mark && $app.querySelector(mark)) || ((same ? had : last !== null) && $app.querySelector('h1')); if (back) back.focus({ preventScroll: true });
+  if (picked && back?.matches('input')) back.setSelectionRange(...picked); // after Tab the whole number is selected, so typing replaces it
+  showWrong();
   document.title = `${$app.querySelector('h1')?.textContent ?? 'Demo'} · Sitehand`;
   last = key; save();
   fill(document);
@@ -387,7 +406,7 @@ const N = {
 };
 
 const A = {
-  tab: (d) => { tab[d.id] = d.v; draw(); scrollTo(0, 0); },
+  tab: (d) => { dropWrong(); tab[d.id] = d.v; draw(); scrollTo(0, 0); },
   area: (d) => { area[d.id] = d.v; draw(); },
   addarea: (d) => ask('Add a part of the job', [['name', 'Room or place', '']], (x) => { const n = x.name.trim(), w = find('walks', d.id); if (!n) return 'Type a name.'; if (!w.areas.includes(n)) w.areas.push(n); area[d.id] = n; }, { save: 'Add' }),
   talk: (d) => talk(d.id), stop: () => recording?.stop(),
@@ -426,13 +445,13 @@ const A = {
   yes: (d) => ask('Who said yes?', [['who', 'Name, and how they told you', '']], (x) => { if (!x.who.trim()) return 'Write who said yes. You may need this later.'; const j = find('jobs', d.j), c = j.changes.find((y) => y.id === d.id); c.state = 'yes'; c.who = x.who.trim(); }),
   finish: (d) => { const j = find('jobs', d.id); j.state = 'done'; tab[d.id] = 'money'; draw(); toast('Finished. Check what each hour earned.'); },
   newclaim: (d) => { const j = find('jobs', d.id), l = j.claims.at(-1); if (l?.state === 'draft') return to(`claim/${j.id}/${l.id}`); const c = { id: uid('k'), no: j.claims.length + 1, month: new Date().toLocaleDateString(st.set.locale, { month: 'long' }), state: 'draft', pct: { ...(l?.pct ?? {}) } }; j.claims.push(c); to(`claim/${j.id}/${c.id}`); },
-  sendclaim: (d) => { const j = find('jobs', d.j); sendClaim(j, j.claims.findIndex((c) => c.id === d.id), st.set); draw(); toast('Demo: nothing was really sent.'); },
+  sendclaim: (d) => { if (wrong.size) { $app.querySelector('[aria-invalid=true]')?.focus(); return toast('One number is not right yet. Correct it before you send.'); } const j = find('jobs', d.j); sendClaim(j, j.claims.findIndex((c) => c.id === d.id), st.set); draw(); toast('Demo: nothing was really sent.'); },
   paidclaim: (d) => { find('jobs', d.j).claims.find((c) => c.id === d.id).state = 'paid'; draw(); },
   newinvoice: (d) => { const j = find('jobs', d.id), { set, left } = toInvoice(j, st.set), t = set.tax, before = j.invoices.length; if (left <= 0) return toast('Everything is already invoiced.');
     const dep = !j.invoices.length && j.deposit > 0 && j.deposit < left; ask('Make an invoice', [['amount', `Amount with tax. Still to invoice: ${cash(left)}`, dep ? j.deposit : left, 'num']], (x) => { const n = parse(x.amount); if (!(n > 0) || n > left + 0.001) return `Type an amount up to ${cash(left)}.`; const total = cents(n), net = cents(total / (1 + t)), name = dep && total === j.deposit ? 'Deposit' : total === left ? (before ? 'Final invoice' : 'Invoice') : 'Part payment'; const v = { id: uid('n'), no: 700 + st.seq, name, total, state: 'draft', rows: [[`${name}: ${j.title}`, net], ...(t ? [[`${set.taxName} ${num(t * 100)}%`, cents(total - net)]] : [])] }; j.invoices.push(v); to(`invoice/${j.id}/${v.id}`); return false; }, { save: 'Make' }); },
   inv: (d) => { const v = find('jobs', d.j).invoices.find((x) => x.id === d.id); v.state = d.v; if (d.v === 'sent') v.day = iso(new Date()); draw(); if (d.v === 'sent') toast('Demo: nothing was really sent.'); },
   item: (d) => { const x = d.id ? find('items', d.id) : null, k = x ? f(x.unit) : 1, v = (n) => (n == null ? '' : Number((n / k).toFixed(4))); ask(x ? 'Change this item' : 'Add an item', [['trade', 'Trade. Type a new one to add it', x?.trade ?? ''], ['name', 'What', x?.name ?? ''], ['unit', 'Priced by', x?.unit ?? 'each', ['each', 'm2', 'm', 'hour'].map((u) => [u, { each: 'Item', hour: 'Hour' }[u] ?? unitName(u)])], ['rate', 'Set price. Leave empty to use hours', v(x?.rate), 'num'], ['hours', 'Hours for one', v(x?.hours), 'num'], ['mat', 'Materials for one, $', v(x?.mat), 'num']], (y) => { const m = f(y.unit), [rate, hours, mat] = [y.rate, y.hours, y.mat].map(parse); if (!y.trade.trim() || !y.name.trim()) return 'Add the trade and what it is.'; if (rate == null && hours == null && mat == null) return 'Add a price, or hours and materials.'; if ([rate, hours, mat].some((n) => n < 0)) return 'Use numbers above zero.'; const n = { trade: y.trade.trim(), name: y.name.trim(), unit: y.unit, rate: rate == null ? null : rate * m, hours: hours == null ? (rate == null ? 0 : null) : hours * m, mat: mat == null ? null : mat * m }; if (x) Object.assign(x, n); else st.items.push({ id: uid('i'), ...n }); }); },
-  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); inbox = null; tab = {}; area = {}; shown = null; await reset(d.v); draw(); } },
+  region: async (d) => { if (d.v !== st.set.region) { recording?.stop(); wrong.clear(); inbox = null; tab = {}; area = {}; shown = null; await reset(d.v); draw(); } },
   restart: () => ask('Start the demo again?', [], () => { inbox = null; tab = {}; area = {}; shown = null; reset(st.set.region).then(() => to('today')); }, { intro: '<p>This deletes what you added, with your recordings.</p>', save: 'Start again', danger: true }),
 };
 const newWalk = (c, title, a) => { const w = { id: uid('w'), clientId: c.id, title, date: 'Today', areas: [a], caps: [], points: [], quoteId: uid('q') }; st.walks.unshift(w); st.quotes.unshift(blankQuote(w.quoteId, c, w.title, w.id, a)); return w; };
@@ -440,15 +459,19 @@ const blankQuote = (id, c, title, walkId, name) => ({ id, no: Math.max(0, ...st.
 
 $app.addEventListener('click', (e) => { const b = e.target.closest('[data-to],[data-act]'); if (!b || b.disabled) return; if (b.dataset.to) to(b.dataset.to); else A[b.dataset.act](b.dataset); });
 $app.addEventListener('change', (e) => {
-  const t = e.target, d = t.dataset, n = parse(t.value);
+  const t = e.target, d = t.dataset; let n = null; typing = null;
   if (d.done) { find('jobs', d.j).lines.find((l) => l.id === d.done).done = t.checked; draw(); }
   if (d.pick) { const q = find('quotes', d.q); q.picks = t.checked ? [...q.picks, d.pick] : q.picks.filter((x) => x !== d.pick); draw(); }
-  if (d.pct) { if (n != null) find('jobs', d.j).claims.find((c) => c.id === d.c).pct[d.pct] = Math.min(100, Math.max(0, n)); drawSoon(); }
+  if (d.pct || d.num) { const key = boxKey(t), percent = !['charge', 'wage'].includes(key), r = readNumber(t.value, { percent, max: percent && key !== 'markup' ? 100 : Infinity });
+    if (r.problem) { wrong.set(key, { text: t.value, problem: r.problem }); showWrong(key); return; }
+    wrong.delete(key); n = r.value; }
+  if (d.pct) { find('jobs', d.j).claims.find((c) => c.id === d.c).pct[d.pct] = n; drawSoon(); }
   if (d.text) { find('quotes', d.q)[d.text] = t.value.trim(); save(); }
   if (d.num) { const q = d.q && find('quotes', d.q);
-    if (n != null && n >= 0) { if (d.num === 'deposit' || d.num === 'retention') q[d.num] = Math.min(100, n) / 100; else if (d.num === 'markup' || d.num === 'tax') st.set[d.num] = n / 100; else st.set[d.num] = n; }
+    if (d.num === 'deposit' || d.num === 'retention') q[d.num] = n / 100; else if (d.num === 'markup' || d.num === 'tax') st.set[d.num] = n / 100; else st.set[d.num] = n;
     drawSoon(); }
 });
+$app.addEventListener('input', (e) => { typing = e.target; });
 // The price builder on the page of a quote
 const shownQuote = () => { const q = find('quotes', location.hash.split('/')[2]); return q?.state === 'draft' ? q : null; };
 onPrice($app, {

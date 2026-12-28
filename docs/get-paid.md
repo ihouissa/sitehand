@@ -8,7 +8,7 @@ On the job, open **Money** and press **Make an invoice**. If the quote has a dep
 Press **Mark as paid** when the money comes. Sitehand does not take payments.
 
 ## Main contractors: a claim each month
-Type how much of each line is done, in percent, from the start of the job.
+Type how much of each line is done, in percent, from the start of the job. The most is 100. If a number is wrong, a message shows, and the claim cannot go out until you correct it.
 
 ![A monthly claim with contract work, changes and money kept back](pictures/claim.png)
 

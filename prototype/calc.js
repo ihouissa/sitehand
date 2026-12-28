@@ -62,6 +62,17 @@ export function freeze(state) {
   return state;
 }
 
+/** Reads a number box that has no form around it. Gives { value } or { problem }: a word for the person, never a silent change. */
+export function readNumber(text, { percent = false, max = Infinity } = {}) {
+  const t = String(text ?? '').trim(), bare = (percent ? t.replace(/\s*%$/, '') : t.replace(/^\$\s*/, '')).trim();
+  if (!t) return { problem: 'Type a number. Use 0 for none.' };
+  if (/^\d+,(\d{1,2}|\d{4,})$/.test(bare)) return { problem: 'Use a point, not a comma, like 33.5.' };
+  if (/^[-−–]\s*[\d.]/.test(bare)) return { problem: 'Use 0 or more.' };
+  if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/.test(bare) || !/\d/.test(bare)) return { problem: percent ? 'Type a percent, like 20.' : 'Type an amount, like 75.' };
+  const value = Number(bare.replace(/,/g, ''));
+  return value > max ? { problem: `The most is ${max}.` } : { value };
+}
+
 /** After the job: (price - materials) / hours = what each hour earned. */
 export function earned(job) {
   const price = cents(sum(job.lines, (l) => l.value) + sum(job.changes.filter((x) => x.state === 'yes'), (x) => x.amount));

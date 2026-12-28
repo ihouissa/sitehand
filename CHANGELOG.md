@@ -14,4 +14,5 @@ The first public version: a demo that runs in the browser.
 - In feet, opening a line and saving it does not change its price any more.
 - A note from Barrow comes into a quote with all its words, not only the first sentence, in a field that shows all of them.
 - Save and Cancel stay in view when a form is longer than the screen.
+- Number boxes in claims, terms and settings: typing after Tab replaces the number, the % sign is accepted, and a wrong number gets a clear word instead of a silent change.
 - Price list for any trade. New Zealand and United States units and money.
