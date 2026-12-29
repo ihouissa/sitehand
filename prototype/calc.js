@@ -62,14 +62,15 @@ export function freeze(state) {
   return state;
 }
 
-/** Reads a number box that has no form around it. Gives { value } or { problem }: a word for the person, never a silent change. */
-export function readNumber(text, { percent = false, max = Infinity } = {}) {
+/** Reads a typed number. Gives { value } or { problem }: a word for the person, never a silent change. `above`: it must be more than 0. */
+export function readNumber(text, { percent = false, max = Infinity, above = false, word = percent ? 'Type a percent, like 20.' : 'Type an amount, like 75.' } = {}) {
   const t = String(text ?? '').trim(), bare = (percent ? t.replace(/\s*%$/, '') : t.replace(/^\$\s*/, '')).trim();
-  if (!t) return { problem: 'Type a number. Use 0 for none.' };
+  if (!t) return { problem: above ? word : 'Type a number. Use 0 for none.' };
   if (/^\d+,(\d{1,2}|\d{4,})$/.test(bare)) return { problem: 'Use a point, not a comma, like 33.5.' };
-  if (/^[-−–]\s*[\d.]/.test(bare)) return { problem: 'Use 0 or more.' };
-  if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/.test(bare) || !/\d/.test(bare)) return { problem: percent ? 'Type a percent, like 20.' : 'Type an amount, like 75.' };
+  if (/^[-−–]\s*[\d.]/.test(bare)) return { problem: above ? 'Use more than 0.' : 'Use 0 or more.' };
+  if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/.test(bare) || !/\d/.test(bare)) return { problem: word };
   const value = Number(bare.replace(/,/g, ''));
+  if (above && !(cents(value) > 0)) return { problem: 'Use more than 0.' };
   return value > max ? { problem: `The most is ${max}.` } : { value };
 }
 

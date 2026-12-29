@@ -36,9 +36,19 @@ test('a number box takes what a person means, and says what is wrong', () => {
   for (const t of ['75,5', '75%', '-1', '12,34']) assert.ok(money(t).problem, t);
   assert.equal(pct('3010').problem, 'The most is 100.'); assert.equal(readNumber('150%', { percent: true }).value, 150, 'the part added to materials can be more than 100');
 });
+test('hours and costs must be more than 0, and a comma never makes them bigger', () => {
+  const hours = (t) => readNumber(t, { above: true, word: 'Type the hours, like 7.5.' });
+  for (const [t, v] of [['7.5', 7.5], ['.25', 0.25], ['1,250', 1250]]) assert.deepEqual(hours(t), { value: v }, t);
+  for (const t of ['', '  ', 'seven', '7h']) assert.deepEqual(hours(t), { problem: 'Type the hours, like 7.5.' }, t);
+  for (const t of ['0', '-3', '0.001']) assert.deepEqual(hours(t), { problem: 'Use more than 0.' }, t);
+  for (const t of ['7,5', '75,50']) assert.match(hours(t).problem, /not a comma/, t);
+});
 test('sample data is sound', () => {
   const s = sample('us'), ids = new Set(items.map((x) => x.id)); assert.equal(open(s.walks[0]).length, 9);
   for (const p of s.walks[0].points) { assert.ok(s.walks[0].caps.some((c) => c.id === p.capId && c.text.includes(p.said)), p.id); for (const [k] of p.give) assert.ok(ids.has(k)); }
+});
+test('each row of hours and costs in the sample can be opened by its own id', () => {
+  for (const k of ['nz', 'us']) for (const j of sample(k).jobs) { const ids = [...j.time, ...j.costs].map((x) => x.id); assert.ok(ids.every(Boolean)); assert.equal(new Set(ids).size, ids.length); }
 });
 test('sample visits fall on the right local days', () => { const s = sample('nz'), d = new Date(`${s.visits[0].day}T12:00`), now = new Date(); assert.equal(d.getDay(), 1); assert.equal(new Date(`${s.visits.at(-1).day}T12:00`).toDateString(), now.toDateString()); });
 test('a week starts on Monday, and moves by whole weeks', () => {
