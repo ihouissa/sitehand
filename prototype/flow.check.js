@@ -36,6 +36,13 @@
     await click('[role=tab]', 1); await click('[data-act=addtime]'); set('#k-hours', '14'); await ok();
     await click('[data-act=starttime]'); await ok(); await w(1200); o.push('timer: ' + $('#clock').textContent); await click('[data-act=stoptime]');
     await click('[role=tab]', 3); await click('[data-act=addcost]'); set('#k-name', 'Tap and fan'); set('#k-amount', '365'); await ok();
+    // A wrong cost or wrong hours can be corrected and deleted, and a comma is never read as something else
+    const each = () => /Each hour earns \| ([^|]*) \|/.exec(text('main'))[1], before = each(), rows = $$('.sh-line').length, last = () => $$('.sh-line').length - 1;
+    await click('[data-act=addcost]'); set('#k-name', 'Grout'); set('#k-amount', '75,50'); await click('#sheet .fam-dialog-foot .fam-btn:last-child'); const refused = $('#sheet').open && /comma/.test(text('#sheet [role=alert]'));
+    set('#k-amount', '7550'); await ok(); const high = each(); await click('.sh-line', last()); set('#k-amount', '75.50'); await ok(); const right = text('main').includes('$75.50') && each() !== high;
+    await click('.sh-line', last()); await click('#sheet [data-x=del]'); const gone = $$('.sh-line').length === rows && each() === before;
+    await click('[role=tab]', 1); await click('.sh-line'); set('#k-hours', '15'); await ok(); const longer = text('.sh-line').includes('15 h'); await click('.sh-line'); set('#k-hours', '14'); await ok(); await click('[role=tab]', 3);
+    o.push('corrections: ' + [refused, right, gone, longer, each() === before]); if (!refused || !right || !gone || !longer || each() !== before) o.push('ERROR a cost or hours could not be corrected');
     await click('[data-act=newinvoice]'); await ok(); o.push('invoice 1: ' + text('[data-paper]')); history.back(); await w(150);
     await click('[data-act=newinvoice]'); await ok(); o.push('invoice 2: ' + text('[data-paper]')); history.back(); await w(150);
     await click('[data-act=newinvoice]'); o.push('third: ' + $('.fam-toast')?.textContent); o.push('money: ' + text('main'));

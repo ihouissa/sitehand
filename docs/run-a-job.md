@@ -15,6 +15,8 @@ Press **Pick a day** or **Add a visit**, and choose who goes. The app tells you 
 ## Time
 Press **Start the clock**, or **Type hours**. You see the real hours next to the quoted hours.
 
+A mistake? Press the line under **Who worked**. You can change the person, the work and the hours, or delete the line.
+
 ## Changes
 A change is work that the client asks for after the quote. Add it with a price. It counts only when you write down who said yes.
 
@@ -24,5 +26,7 @@ Add what you buy as a cost. Then the app shows:
 `(price − materials) ÷ hours = what each hour earned`
 
 This is true only when the job is finished.
+
+If a cost is wrong, press it to change or delete it. The sums follow at once.
 
 For invoices and claims, read [Get paid](get-paid.md).
