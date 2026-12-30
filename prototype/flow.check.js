@@ -43,12 +43,21 @@
     await click('.sh-line', last()); await click('#sheet [data-x=del]'); const gone = $$('.sh-line').length === rows && each() === before;
     await click('[role=tab]', 1); await click('.sh-line'); set('#k-hours', '15'); await ok(); const longer = text('.sh-line').includes('15 h'); await click('.sh-line'); set('#k-hours', '14'); await ok(); await click('[role=tab]', 3);
     o.push('corrections: ' + [refused, right, gone, longer, each() === before]); if (!refused || !right || !gone || !longer || each() !== before) o.push('ERROR a cost or hours could not be corrected');
+    // A draft invoice can be changed and deleted, and a comma is refused
+    const bills = () => $$('.fam-row[data-to^="invoice/"]').length, none = bills(), most = () => $('[for=k-amount]').textContent.split(': ')[1];
+    await click('[data-act=newinvoice]'); const whole = most(), first = $('#k-amount').value; set('#k-amount', '3,50'); await click('#sheet .fam-dialog-foot .fam-btn:last-child'); const comma = $('#sheet').open && /comma/.test(text('#sheet [role=alert]'));
+    set('#k-amount', '400'); await ok(); await w(150); await click('[data-act=newinvoice]'); const same = most() === whole; set('#k-amount', first); await ok(); const fixed = /Deposit: /.test(text('[data-paper]'));
+    await click('[data-act=newinvoice]'); await click('#sheet [data-x=del]'); await w(150); const back = location.hash.startsWith('#/job/') && bills() === none; await click('[data-act=newinvoice]'); const again = most() === whole && $('#k-amount').value === first; await click('#sheet [data-x=close]');
+    o.push('draft invoice: ' + [comma, same, fixed, back, again]); if (!comma || !same || !fixed || !back || !again) o.push('ERROR a draft invoice could not be corrected');
     await click('[data-act=newinvoice]'); await ok(); o.push('invoice 1: ' + text('[data-paper]')); history.back(); await w(150);
     await click('[data-act=newinvoice]'); await ok(); o.push('invoice 2: ' + text('[data-paper]')); history.back(); await w(150);
     await click('[data-act=newinvoice]'); o.push('third: ' + $('.fam-toast')?.textContent); o.push('money: ' + text('main'));
     await at('claim/j1/k2'); set('[data-pct=x3]', '50'); await w(350); o.push('claim 2: ' + text('.fam-sum')); await click('[data-act=sendclaim]'); await click('[data-act=paidclaim]');
     await at('job/j1'); await click('[role=tab]', 2); await click('[data-act=yes]'); set('#k-who', 'Lee'); await ok();
     await click('[role=tab]', 3); await click('[data-act=newclaim]'); o.push('claim 3: ' + text('.fam-table') + text('.fam-sum'));
+    // A claim with no new work says why it cannot go, and can be deleted
+    const told = $('[data-act=sendclaim]').disabled && text('.sh-note').includes('This claim is $0'); await click('[data-act=delclaim]'); await ok(); await w(150); const claims = $$('.fam-row[data-to^="claim/"]').length;
+    o.push('empty claim: ' + [told, claims]); if (!told || claims !== 2 || location.hash !== '#/job/j1') o.push('ERROR an empty claim is a dead end');
     // A visit next week shows in Schedule, one week on
     const day = new Date(); day.setDate(day.getDate() + 7); const next = new Date(day - day.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), seen = () => $$('.sh-week [data-to="job/j2"]').length;
     await at('job/j2'); await click('[data-act=visit]'); set('#k-day', next); await ok();

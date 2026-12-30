@@ -5,6 +5,8 @@
 ## Homeowners and landlords: invoices
 On the job, open **Money** and press **Make an invoice**. If the quote has a deposit, the first invoice suggests it. You can type another amount, up to what is left.
 
+Is the amount wrong? Before you send the invoice, press **Change or delete**. An invoice that you sent does not change.
+
 Press **Mark as paid** when the money comes. Sitehand does not take payments.
 
 ## Main contractors: a claim each month
@@ -22,6 +24,7 @@ Type how much of each line is done, in percent, from the start of the job. The m
 | **To be paid** | | **$15,229.45** |
 
 - A change **without a yes** is shown, but not counted.
+- A claim that is not sent can be deleted. A claim of $0 cannot be sent, and the page says why.
 - A claim that you sent does not change. A change that gets a yes later goes in the next claim.
 - The app does not yet make a claim to get back the money that was kept.
 - It does not know the limits on money kept back, the due dates, or the notices of any place.

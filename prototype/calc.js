@@ -15,10 +15,18 @@ export function jobFrom(q, settings, { id, no, name = (l) => l.name, out = [] })
   if (q.adjust) j.lines.push({ id: `${id}-price`, name: 'Price change agreed in the quote', value: q.adjust, hours: null, done: true });
   return j;
 }
-/** What is left to invoice on a job, with tax. */
-export function toInvoice(job, settings) {
+/** What is left to invoice on a job, with tax, and the deposit when that comes first. `old` is a draft that is open to change, so it does not count. */
+export function toInvoice(job, settings, old = null) {
   const set = ratesOf(job, settings), all = cents((job.net + sum(job.changes.filter((c) => c.state === 'yes'), (c) => c.amount)) * (1 + set.tax));
-  return { set, all, left: cents(all - sum(job.invoices, (v) => v.total)) };
+  const others = job.invoices.filter((v) => v !== old), left = cents(all - sum(others, (v) => v.total));
+  return { set, all, left, first: !others.length, deposit: !others.length && job.deposit > 0 && job.deposit < left ? job.deposit : 0 };
+}
+/** The name, total and lines of an invoice for this amount. A draft that keeps its amount stays as it is. */
+export function invoiceFor(job, amount, settings, old = null) {
+  const { set, left, first, deposit } = toInvoice(job, settings, old), total = cents(amount);
+  if (old?.total === total) return { name: old.name, total, rows: old.rows };
+  const net = cents(total / (1 + set.tax)), name = deposit && total === deposit ? 'Deposit' : total === left ? (first ? 'Invoice' : 'Final invoice') : 'Part payment';
+  return { name, total, rows: [[`${name}: ${job.title}`, net], ...(set.tax ? [[`${set.taxName} ${Math.round(set.tax * 1000) / 10}%`, cents(total - net)]] : [])] };
 }
 
 /** Points from a walk-through that nobody has dealt with yet. */
