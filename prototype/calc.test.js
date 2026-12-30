@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, sendClaim, freeze, weekDays, readNumber } from './calc.js';
+import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, invoiceFor, sendClaim, freeze, weekDays, readNumber } from './calc.js';
 import { sample, defaults, make, items } from './data.js';
 const nz = defaults('nz');
 const q = (lines, o = {}) => ({ sections: [{ lines }], ...o });
@@ -91,6 +91,15 @@ test('a sent claim stays whole: new tax, and a change agreed later, are only in 
   const j = sample('nz').jobs[0]; sendClaim(j, 1, nz); const sent = structuredClone(claim(j, 1, nz)); assert.equal(sent.total, 15229.45);
   j.changes.find((x) => x.id === 'v2').state = 'yes'; assert.deepEqual(claim(j, 1, newer), sent); assert.equal(sent.waiting.length, 1);
   j.claims.push({ id: 'k3', state: 'draft', pct: { ...j.claims[1].pct, v2: 100 } }); const c = claim(j, 2, newer); assert.equal(c.changes, 640); assert.equal(c.due, 608); assert.equal(c.tax, 121.6); assert.equal(c.waiting.length, 0);
+});
+test('a draft invoice can get another amount, and the rest is still right', () => {
+  const j = jobFrom(offer(), nz, { id: 'j', no: 1 }), add = (n) => { const v = { state: 'draft', ...invoiceFor(j, n, nz) }; j.invoices.push(v); return v; }, all = toInvoice(j, nz).all;
+  assert.equal(toInvoice(j, nz).deposit, j.deposit); const v = add(j.deposit + 100); assert.equal(v.name, 'Part payment');
+  assert.equal(toInvoice(j, nz).left, Math.round((all - v.total) * 100) / 100); assert.equal(toInvoice(j, nz, v).left, all, 'the draft that is open does not count against itself');
+  Object.assign(v, invoiceFor(j, j.deposit, nz, v)); assert.equal(v.name, 'Deposit'); assert.equal(v.total, j.deposit); assert.equal(Math.round(v.rows.reduce((a, r) => a + r[1], 0) * 100) / 100, v.total);
+  const last = add(toInvoice(j, nz).left); assert.equal(last.name, 'Final invoice'); assert.equal(toInvoice(j, nz).left, 0);
+  assert.equal(invoiceFor(j, v.total, nz, v).name, 'Deposit', 'the same amount keeps its name');
+  j.invoices.splice(0, 2); assert.equal(toInvoice(j, nz).left, all); assert.equal(invoiceFor(j, all, nz).name, 'Invoice');
 });
 test('a claim on a job from a quote uses the tax of that quote', () => {
   const d = offer({ kind: 'builder', retention: 0.05 }); sendQuote(d, nz, '2026-12-01'); const j = jobFrom(d, newer, { id: 'j', no: 1 }); j.claims.push({ id: 'k', state: 'draft', pct: { a: 100 } }); assert.equal(claim(j, 0, newer).taxRate, 0.15); assert.equal(j.deposit, 0);
