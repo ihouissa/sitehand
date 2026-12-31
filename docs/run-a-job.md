@@ -7,13 +7,15 @@ An accepted quote becomes a job. Nothing is typed twice.
 ## Work
 Tick what is done. You also see what is **not** part of the job. When all is ticked, press **Finish the job**.
 
+Finished too early? Press **Open the job again**. If you take a tick away from a finished job, it is open again too, because there is work left.
+
 ## Visits
 Press **Pick a day** or **Add a visit**, and choose who goes. The app tells you if that person already has another job that day.
 
 **Schedule** shows one week. Use the arrows for the week before or after, and **This week** to come back. It also says how many visits come later than the week you see.
 
 ## Time
-Press **Start the clock**, or **Type hours**. You see the real hours next to the quoted hours.
+Press **Start the clock**, or **Type hours**. You see the real hours next to the quoted hours. If the clock still runs when you finish the job, it stops and its hours are kept.
 
 A mistake? Press the line under **Who worked**. You can change the person, the work and the hours, or delete the line.
 

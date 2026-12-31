@@ -82,6 +82,21 @@ export function readNumber(text, { percent = false, max = Infinity, above = fals
   return value > max ? { problem: `The most is ${max}.` } : { value };
 }
 
+/** Stops the clock and keeps its hours. Gives the new row, or null when no clock runs. */
+export function stopClock(job, now, id) {
+  const t = job.timer; if (!t) return null;
+  const row = { id, who: t.who, what: t.what, hours: Math.max(0.01, cents((now - t.from) / 36e5)) };
+  job.time.push(row); job.timer = null; return row;
+}
+/** A finished job has no clock that runs: its hours decide what each hour earned. Gives the hours that were still on the clock. */
+export function finishJob(job, now, id) { job.state = 'done'; return stopClock(job, now, id); }
+/** Ticks one piece of work, or takes the tick away. A finished job with work left is open again: then this gives true. */
+export function tickWork(job, id, done) {
+  job.lines.find((l) => l.id === id).done = done;
+  if (done || job.state !== 'done') return false;
+  job.state = 'on'; return true;
+}
+
 /** After the job: (price - materials) / hours = what each hour earned. */
 export function earned(job) {
   const price = cents(sum(job.lines, (l) => l.value) + sum(job.changes.filter((x) => x.state === 'yes'), (x) => x.amount));

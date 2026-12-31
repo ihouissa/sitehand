@@ -69,6 +69,11 @@
     set('[data-pct=x4]', '20%'); $('[data-pct=x2]').focus(); $('[data-pct=x2]').select(); await w(350); const e = document.activeElement;
     const kept = e.dataset.pct === 'x2' && e.selectionStart === 0 && e.selectionEnd === e.value.length, used = $('[data-pct=x4]').value === '20';
     o.push('wrong number: ' + [!!held, unsent, kept, used]); if (!held || !unsent || !kept || !used) o.push('ERROR a number box lost or changed what was typed'); set('[data-pct=x4]', box); await w(350);
+    // Finishing a job stops its clock and keeps the hours. A finished job can be opened again, and is open again when work is left
+    await at('job/j2'); await click('[role=tab]', 1); const rows0 = $$('.sh-line').length; await click('[data-act=starttime]'); await ok(); await click('[role=tab]', 0); while ($('[data-done]:not(:checked)')) await click('[data-done]:not(:checked)');
+    await click('[data-act=finish]'); const said = /The clock stopped/.test($('.fam-toast').textContent); await click('[role=tab]', 1); const stopped = !$('#clock') && !$('[data-act=starttime]') && $$('.sh-line').length === rows0 + 1;
+    const works = () => /\| Working \|/.test(text('main')); await click('[role=tab]', 0); const ended = !works(); await click('[data-act=reopenjob]'); const opened = works() && !!$('[data-act=finish]'); await click('[data-act=finish]'); await click('[role=tab]', 0); await click('[data-done]'); const left = works() && !$('[data-act=reopenjob]');
+    o.push('finished job: ' + [said, stopped, ended, opened, left]); if (!said || !stopped || !ended || !opened || !left) o.push('ERROR a finished job kept its clock or could not be opened again');
     // New rates: nothing that was sent may change
     const sent = async () => { const r = []; for (const h of ['client/q1', 'client/q2', 'quote/q3', 'claim/j1/k2', 'money']) { await at(h); r.push(text('main')); } const j = $$('.fam-row').map((x) => x.dataset.to).filter((x) => x?.startsWith('invoice/')); for (const h of j) { await at(h); r.push(text('main')); } return r.join(' # ').replace(/Ready to send \| [^|]*\|/g, ''); };
     const rate = async (charge, tax) => { await at('more'); set('#s-charge', charge); await w(300); set('#s-tax', tax); await w(300); };
