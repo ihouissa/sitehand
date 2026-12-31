@@ -17,4 +17,5 @@ The first public version: a demo that runs in the browser.
 - Number boxes in claims, terms and settings: typing after Tab replaces the number, the % sign is accepted, and a wrong number gets a clear word instead of a silent change.
 - Hours and costs on a job can be changed and deleted, and "7,5" gets a clear word instead of becoming 75.
 - An invoice or a claim that is not sent yet can be deleted, and the amount of the invoice can be changed. A claim of $0 says why it cannot be sent.
+- Finishing a job stops its clock and keeps the hours, and a finished job can be opened again.
 - Price list for any trade. New Zealand and United States units and money.

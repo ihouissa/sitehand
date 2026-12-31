@@ -1,5 +1,5 @@
 import { st, save, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
-import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, invoiceFor, sendClaim, weekDays, readNumber } from './calc.js';
+import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, invoiceFor, sendClaim, weekDays, readNumber, stopClock, finishJob, tickWork } from './calc.js';
 import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
 import { I } from './icons.js';
@@ -181,8 +181,8 @@ const V = {
   job(id) {
     const j = find('jobs', id); if (!j) return V.jobs();
     const at = tab[id] ?? 'work', e = earned(j), plan = j.lines.reduce((a, l) => a + (l.hours ?? 0), 0), run = j.timer, d = `data-id="${id}"`, vis = st.visits.filter((v) => v.jobId === id), left = j.lines.filter((l) => !l.done).length, press = '<p class="fam-soft fam-small" style="margin-top:8px">Press a line to change or delete it.</p>';
-    const act = at === 'work' ? (j.state === 'plan' ? btn('Pick a day', `data-act="visit" ${d}`, { k: 'main', icon: 'plan' }) : j.state === 'done' ? '' : left ? '' : btn('Finish the job', `data-act="finish" ${d}`, { k: 'main', icon: 'check' }))
-      : at === 'time' ? (run ? btn('Stop the clock', `data-act="stoptime" ${d}`, { k: 'main', icon: 'stop' }) : btn('Start the clock', `data-act="starttime" ${d}`, { k: 'main', icon: 'play' }) + btn('Type hours', `data-act="addtime" ${d}`))
+    const act = at === 'work' ? (j.state === 'plan' ? btn('Pick a day', `data-act="visit" ${d}`, { k: 'main', icon: 'plan' }) : j.state === 'done' ? btn('Open the job again', `data-act="reopenjob" ${d}`, { icon: 'undo' }) : left ? '' : btn('Finish the job', `data-act="finish" ${d}`, { k: 'main', icon: 'check' }))
+      : at === 'time' ? (run ? btn('Stop the clock', `data-act="stoptime" ${d}`, { k: 'main', icon: 'stop' }) : (j.state === 'done' ? '' : btn('Start the clock', `data-act="starttime" ${d}`, { k: 'main', icon: 'play' })) + btn('Type hours', `data-act="addtime" ${d}`))
       : at === 'changes' ? btn('Add a change', `data-act="addchange" ${d}`, { k: 'main', icon: 'add' })
       : (j.kind === 'builder' ? btn('Start the next claim', `data-act="newclaim" ${d}`, { k: 'main', icon: 'money' }) : btn('Make an invoice', `data-act="newinvoice" ${d}`, { k: 'main', icon: 'money' })) + btn('Add a cost', `data-act="addcost" ${d}`, { icon: 'add' });
     const body = at === 'work' ? `<div class="fam-two"><section>${title(left ? `Work, ${plural(left, 'thing')} left` : 'Work, all done')}<ul class="fam-list">${j.lines.map((l) => `<li><label class="fam-option sh-tick"><input class="fam-check" type="checkbox" data-done="${l.id}" data-j="${id}" ${l.done ? 'checked' : ''}><span>${esc(l.name)}</span></label></li>`).join('')}</ul>${(j.out ?? []).length ? `${title('Not part of this job')}<ul class="fam-soft">${j.out.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section>
@@ -446,14 +446,15 @@ const A = {
   visit: (d) => ask('Add a visit', [['day', 'Day', iso(new Date()), 'date'], ['who', 'Who', people[0], people.map((p) => [p, p])]], (x) => { if (!x.day) return 'Pick a day.'; if (st.visits.some((v) => v.day === x.day && v.who === x.who && v.jobId !== d.id) && !confirm(`${x.who} already has another job that day. Add it anyway?`)) return 'Pick another day or person.'; st.visits.push({ id: uid('g'), jobId: d.id, day: x.day, who: x.who }); if (location.hash === '#/plan') shown = x.day; const j = find('jobs', d.id); if (j.state === 'plan') j.state = 'on'; }),
   week: (d) => { const n = Number(d.v); shown = n ? weekDays(shown ?? iso(new Date()), n)[0] : null; draw(); },
   starttime: (d) => { const j = find('jobs', d.id); ask('Start the clock', [['who', 'Who', people[0], people.map((p) => [p, p])], ['what', 'On what', j.lines[0].name, j.lines.map((l) => [l.name, l.name])]], (x) => { j.timer = { ...x, from: Date.now() }; }, { save: 'Start' }); },
-  stoptime: (d) => { const j = find('jobs', d.id), t = j.timer; j.time.push({ id: uid('t'), who: t.who, what: t.what, hours: Math.max(0.01, cents((Date.now() - t.from) / 36e5)) }); j.timer = null; draw(); },
+  stoptime: (d) => { stopClock(find('jobs', d.id), Date.now(), uid('t')); draw(); },
   addtime: (d) => { const j = find('jobs', d.id), t = j.time.find((x) => x.id === d.row), opts = (all, now) => [...new Set([...(now ? [now] : []), ...all])].map((x) => [x, x]); // a row keeps a name that is not in the list any more
     ask(t ? 'Change these hours' : 'Type hours', [['who', 'Who', t?.who ?? people[0], opts(people, t?.who)], ['what', 'On what', t?.what ?? j.lines[0].name, opts(j.lines.map((l) => l.name), t?.what)], ['hours', 'Hours', t?.hours ?? '', 'num']], (x) => { const r = readNumber(x.hours, { above: true, word: 'Type the hours, like 7.5.' }); if (r.problem) return r.problem; keepRow(j.time, t, 't', { who: x.who, what: x.what, hours: r.value }); }, t && { del: () => dropRow(j.time, t) }); },
   addcost: (d) => { const j = find('jobs', d.id), c = j.costs.find((x) => x.id === d.row);
     ask(c ? 'Change this cost' : 'Add a cost', [['name', 'What did you buy?', c?.name ?? ''], ['amount', 'Amount before tax, $', c?.amount ?? '', 'num']], (x) => { if (!x.name.trim()) return 'Type what you bought.'; const r = readNumber(x.amount, { above: true }); if (r.problem) return r.problem; keepRow(j.costs, c, 'm', { name: x.name.trim(), amount: cents(r.value) }); }, c && { del: () => dropRow(j.costs, c) }); },
   addchange: (d) => ask('Add a change', [['name', 'What changed?', ''], ['amount', 'Price before tax, $', '', 'num']], (x) => { const n = parse(x.amount); if (!x.name.trim() || n == null || n === 0) return 'Type what changed and the price.'; find('jobs', d.id).changes.push({ id: uid('v'), name: x.name.trim(), amount: cents(n), state: 'wait', who: '' }); }),
   yes: (d) => ask('Who said yes?', [['who', 'Name, and how they told you', '']], (x) => { if (!x.who.trim()) return 'Write who said yes. You may need this later.'; const j = find('jobs', d.j), c = j.changes.find((y) => y.id === d.id); c.state = 'yes'; c.who = x.who.trim(); }),
-  finish: (d) => { const j = find('jobs', d.id); j.state = 'done'; tab[d.id] = 'money'; draw(); toast('Finished. Check what each hour earned.'); },
+  finish: (d) => { const t = finishJob(find('jobs', d.id), Date.now(), uid('t')); tab[d.id] = 'money'; draw(); toast(t ? `Finished. The clock stopped and kept ${num(t.hours, 2)} h for ${t.who}. Wrong? Change it in Time.` : 'Finished. Check what each hour earned.'); },
+  reopenjob: (d) => { find('jobs', d.id).state = 'on'; draw(); toast('The job is open again.'); },
   newclaim: (d) => { const j = find('jobs', d.id), l = j.claims.at(-1); if (l?.state === 'draft') return to(`claim/${j.id}/${l.id}`); const c = { id: uid('k'), no: j.claims.length + 1, month: new Date().toLocaleDateString(st.set.locale, { month: 'long' }), state: 'draft', pct: { ...(l?.pct ?? {}) } }; j.claims.push(c); to(`claim/${j.id}/${c.id}`); },
   sendclaim: (d) => { if (wrong.size) { $app.querySelector('[aria-invalid=true]')?.focus(); return toast('One number is not right yet. Correct it before you send.'); } const j = find('jobs', d.j); sendClaim(j, j.claims.findIndex((c) => c.id === d.id), st.set); draw(); toast('Demo: nothing was really sent.'); },
   delclaim: (d) => { const j = find('jobs', d.j), c = j.claims.find((x) => x.id === d.id && x.state === 'draft'); if (!c) return; ask('Delete this claim?', [], () => { wrong.clear(); dropRow(j.claims, c); toMoney(j); }, { intro: '<p>It was not sent. The percents that you typed in it are deleted too.</p>', save: 'Delete', danger: true }); },
@@ -474,7 +475,7 @@ const blankQuote = (id, c, title, walkId, name) => ({ id, no: Math.max(0, ...st.
 $app.addEventListener('click', (e) => { const b = e.target.closest('[data-to],[data-act]'); if (!b || b.disabled) return; if (b.dataset.to) to(b.dataset.to); else A[b.dataset.act](b.dataset); });
 $app.addEventListener('change', (e) => {
   const t = e.target, d = t.dataset; let n = null; typing = null;
-  if (d.done) { find('jobs', d.j).lines.find((l) => l.id === d.done).done = t.checked; draw(); }
+  if (d.done) { const again = tickWork(find('jobs', d.j), d.done, t.checked); draw(); if (again) toast('There is work left, so the job is open again.'); }
   if (d.pick) { const q = find('quotes', d.q); q.picks = t.checked ? [...q.picks, d.pick] : q.picks.filter((x) => x !== d.pick); draw(); }
   if (d.pct || d.num) { const key = boxKey(t), percent = !['charge', 'wage'].includes(key), r = readNumber(t.value, { percent, max: percent && key !== 'markup' ? 100 : Infinity });
     if (r.problem) { wrong.set(key, { text: t.value, problem: r.problem }); showWrong(key); return; }

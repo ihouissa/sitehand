@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, invoiceFor, sendClaim, freeze, weekDays, readNumber } from './calc.js';
+import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, invoiceFor, sendClaim, freeze, weekDays, readNumber, stopClock, finishJob, tickWork } from './calc.js';
 import { sample, defaults, make, items } from './data.js';
 const nz = defaults('nz');
 const q = (lines, o = {}) => ({ sections: [{ lines }], ...o });
@@ -69,6 +69,21 @@ test('the sample jobs agree with their quotes and invoices', () => {
     for (const x of s.jobs) for (const v of x.invoices) assert.equal(v.rows.reduce((a, r) => a + r[1], 0).toFixed(2), v.total.toFixed(2));
     for (const w of s.walks) for (const p of w.points) assert.ok(w.caps.some((c) => c.id === p.capId && c.text.includes(p.said)), `${k} ${p.id}`);
   }
+});
+
+// ---- the end of a job ------------------------------------------------------------
+test('finishing a job stops its clock, and the hours count in what each hour earned', () => {
+  const j = sample('nz').jobs.find((x) => x.id === 'j2'), h = 36e5; j.timer = { who: 'Sam', what: 'Clean up', from: 1000 };
+  const before = earned(j), row = finishJob(j, 1000 + 1.5 * h, 't9'); assert.deepEqual(row, { id: 't9', who: 'Sam', what: 'Clean up', hours: 1.5 });
+  assert.equal(j.state, 'done'); assert.equal(j.timer, null); assert.equal(earned(j).hours, before.hours + 1.5); assert.ok(earned(j).perHour < before.perHour);
+  assert.equal(stopClock(j, 9 * h, 't10'), null, 'the hours are kept one time only'); assert.equal(j.time.filter((t) => t.who === 'Sam').length, 1);
+});
+test('a job with no clock finishes with the same hours', () => { const j = sample('nz').jobs.find((x) => x.id === 'j2'), before = earned(j); assert.equal(finishJob(j, 5, 't9'), null); assert.equal(j.state, 'done'); assert.deepEqual(earned(j), before); });
+test('a finished job with work left is open again, and a tick does not finish or open a job', () => {
+  const [a, b, c] = sample('nz').jobs; assert.equal(tickWork(c, 'l8', false), true); assert.equal(c.state, 'on'); assert.equal(c.lines[0].done, false);
+  assert.equal(tickWork(c, 'l8', true), false); assert.equal(c.state, 'on'); assert.equal(tickWork(b, 'l5', false), false); assert.equal(b.state, 'on');
+  a.state = 'plan'; assert.equal(tickWork(a, 'x1', false), false); assert.equal(a.state, 'plan', 'a job with no day yet stays so');
+  c.state = 'done'; assert.equal(tickWork(c, 'l8', true), false); assert.equal(c.state, 'done');
 });
 
 // ---- what was sent does not change --------------------------------------------
