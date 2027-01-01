@@ -74,6 +74,13 @@
     await click('[data-act=finish]'); const said = /The clock stopped/.test($('.fam-toast').textContent); await click('[role=tab]', 1); const stopped = !$('#clock') && !$('[data-act=starttime]') && $$('.sh-line').length === rows0 + 1;
     const works = () => /\| Working \|/.test(text('main')); await click('[role=tab]', 0); const ended = !works(); await click('[data-act=reopenjob]'); const opened = works() && !!$('[data-act=finish]'); await click('[data-act=finish]'); await click('[role=tab]', 0); await click('[data-done]'); const left = works() && !$('[data-act=reopenjob]');
     o.push('finished job: ' + [said, stopped, ended, opened, left]); if (!said || !stopped || !ended || !opened || !left) o.push('ERROR a finished job kept its clock or could not be opened again');
+    // A second tab, here a frame: each one takes what the other saved, and a form that is now old does not save over it
+    await at('clients'); const tab2 = Object.assign(document.createElement('iframe'), { src: location.pathname + '#/clients' }); document.body.append(tab2); await new Promise((r) => { tab2.onload = r; }); await w(300);
+    const other = async (name) => { const q = (s) => tab2.contentDocument.querySelector(s); q('[data-act=newclient]').click(); await w(90); q('#k-name').value = name; q('#sheet form').requestSubmit(); await w(500); };
+    await other('Second Tab'); const arrived = text('main').includes('Second Tab'); await click('[data-act=newclient]'); set('#k-name', 'First Tab'); await other('Third Client');
+    await click('#sheet .fam-dialog-foot .fam-btn:last-child'); const warned = $('#sheet').open && /another tab/.test(text('#sheet [role=alert]')) && $('#k-name').value === 'First Tab'; await click('#sheet [data-x=close]');
+    await click('[data-act=newclient]'); set('#k-name', 'First Tab'); await ok(); await w(400); const both = ['Second Tab', 'Third Client', 'First Tab'].every((n) => text('main').includes(n) && tab2.contentDocument.querySelector('main').innerText.includes(n)); tab2.remove();
+    o.push('two tabs: ' + [arrived, warned, both]); if (!arrived || !warned || !both) o.push('ERROR one tab lost the work of the other');
     // New rates: nothing that was sent may change
     const sent = async () => { const r = []; for (const h of ['client/q1', 'client/q2', 'quote/q3', 'claim/j1/k2', 'money']) { await at(h); r.push(text('main')); } const j = $$('.fam-row').map((x) => x.dataset.to).filter((x) => x?.startsWith('invoice/')); for (const h of j) { await at(h); r.push(text('main')); } return r.join(' # ').replace(/Ready to send \| [^|]*\|/g, ''); };
     const rate = async (charge, tax) => { await at('more'); set('#s-charge', charge); await w(300); set('#s-tax', tax); await w(300); };

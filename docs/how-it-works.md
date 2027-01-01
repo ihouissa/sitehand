@@ -45,6 +45,8 @@ The address after `#/` chooses the page. After each change, `draw()` makes the p
 ## Saved data
 One object under the key `trade-demo-2` in `localStorage`. Recordings are in the IndexedDB database `trade-demo`. If the browser blocks both, the demo works until you close the page.
 
+The app can be open in more than one tab. When one tab saves, the others take its data (`catchUp()`) and draw again. A form that was open before that does not save: it says why, and keeps the typed words on the screen.
+
 ## The painting example
 `prototype/painting/` is a separate small demo for one trade: rooms, coats, hours and cans to buy. It measures in its own way, and it does take doors and windows off the wall area. Then it uses the same price rules as the main demo, with the price in whole dollars. The main demo does not.
 

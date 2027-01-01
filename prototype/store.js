@@ -2,8 +2,13 @@ import { sample } from './data.js';
 import { freeze } from './calc.js';
 const KEY = 'trade-demo-2';
 export let st = sample('nz');
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 2) st = freeze(s); } catch { /* private window */ }
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* still works */ } };
+let seen = null; // the saved text that this tab read or wrote last
+/** Takes what another tab saved after this one. Gives true when there was something new. `st` is then a new object, so nothing may keep a part of the old one. */
+export function catchUp() {
+  try { const t = localStorage.getItem(KEY); if (t === null || t === seen) return false; const s = JSON.parse(t); if (s?.v !== 2) return false; st = freeze(s); seen = t; return true; } catch { return false; /* private window */ }
+}
+catchUp();
+export const save = () => { try { const t = JSON.stringify(st); localStorage.setItem(KEY, t); seen = t; } catch { /* still works */ } };
 export const uid = (p) => `${p}${Date.now().toString(36)}${st.seq++}`;
 export const find = (list, id) => st[list].find((x) => x.id === id);
 
