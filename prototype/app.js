@@ -1,4 +1,4 @@
-import { st, save, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
+import { st, save, catchUp, uid, find, putFile, dropFile, fileUrl, reset } from './store.js';
 import { quote as sums, line as lineSum, lines, open, claim, earned, room, cents, FEET, sendQuote, reopenQuote, ratesOf, setPrice, jobFrom, toInvoice, invoiceFor, sendClaim, weekDays, readNumber, stopClock, finishJob, tickWork } from './calc.js';
 import { priceBuilder, onPrice } from './family/price-builder.js';
 import { company, people } from './data.js';
@@ -320,11 +320,13 @@ function growName() {
 
 /** A small form in a dialog. Each field: [name, label, value, options?]. Return a string from ok() to show a problem. */
 function ask(name, fields, ok, o = {}) {
-  const from = document.activeElement;
+  const from = document.activeElement, was = st;
+  /** Another tab changed the work under this form, so what it holds is old. Say it, and leave the typed words on the screen. */
+  const old = () => { catchUp(); if (was === st || o.info) return false; $sheet.querySelector('[role=alert]').textContent = 'You changed something in another tab. Copy what you typed here, close this form and open it again.'; return true; };
   $sheet.setAttribute('aria-label', name);
   $sheet.innerHTML = `<form method="dialog" class="sh-sheet"><div class="fam-dialog-head"><h2>${esc(name)}</h2><button type="button" class="fam-btn" data-kind="quiet" data-icon data-x="close" aria-label="Close">${I.close}</button></div><div class="fam-stack sh-sheet-body">${o.intro ?? ''}${fields.map(([n, l, v, opt]) => (opt === 'check' ? `<label class="fam-option"><input class="fam-check" type="checkbox" id="k-${n}" name="${n}" ${v ? 'checked' : ''}><span>${esc(l)}</span></label>` : `<div class="fam-field"><label class="fam-label" for="k-${n}">${esc(l)}</label>${Array.isArray(opt) ? `<select class="fam-input" id="k-${n}" name="${n}">${opt.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : opt === 'long' || opt === 'words' ? `<textarea class="fam-input" id="k-${n}" name="${n}" ${opt === 'words' ? 'data-words' : ''}>${esc(v)}</textarea>` : `<input class="fam-input" id="k-${n}" name="${n}" type="${opt === 'date' ? 'date' : 'text'}" ${opt === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v)}" autocomplete="off">`}</div>`)).join('')}</div><div class="sh-sheet-foot"><p class="fam-error" role="alert"></p><div class="fam-dialog-foot">${o.del ? btn('Delete', 'data-x="del"', { k: 'quiet', icon: 'remove' }) : ''}${o.info ? '' : btn('Cancel', 'data-x="close"')}<button class="fam-btn" data-kind="${o.danger ? 'danger' : 'main'}">${esc(o.save ?? 'Save')}</button></div></div></form>`;
-  $sheet.onclick = (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'close' || e.target === $sheet) $sheet.close(); if (x === 'del') { $sheet.close(); o.del(); draw(); } if (x === 'more') { $sheet.close(); o.more(); } };
-  $sheet.querySelector('form').onsubmit = (e) => { e.preventDefault(); const bad = ok(Object.fromEntries(new FormData(e.target))); if (typeof bad === 'string') { $sheet.querySelector('[role=alert]').textContent = bad; return; } $sheet.close(); if (bad !== false) draw(); };
+  $sheet.onclick = (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'close' || e.target === $sheet) $sheet.close(); if ((x === 'del' || x === 'more') && old()) return; if (x === 'del') { $sheet.close(); o.del(); draw(); } if (x === 'more') { $sheet.close(); o.more(); } };
+  $sheet.querySelector('form').onsubmit = (e) => { e.preventDefault(); if (old()) return; const bad = ok(Object.fromEntries(new FormData(e.target))); if (typeof bad === 'string') { $sheet.querySelector('[role=alert]').textContent = bad; return; } $sheet.close(); if (bad !== false) draw(); };
   $sheet.showModal(); $sheet.querySelectorAll('[data-words]').forEach(grow); fill($sheet); ($sheet.querySelector('.fam-input, input') ?? $sheet.querySelector('.fam-dialog-foot .fam-btn')).focus();
   if (from) $sheet.onclose = () => { if (from.isConnected) from.focus({ preventScroll: true }); };
 }
@@ -480,23 +482,26 @@ $app.addEventListener('change', (e) => {
   if (d.pct || d.num) { const key = boxKey(t), percent = !['charge', 'wage'].includes(key), r = readNumber(t.value, { percent, max: percent && key !== 'markup' ? 100 : Infinity });
     if (r.problem) { wrong.set(key, { text: t.value, problem: r.problem }); showWrong(key); return; }
     wrong.delete(key); n = r.value; }
-  if (d.pct) { find('jobs', d.j).claims.find((c) => c.id === d.c).pct[d.pct] = n; drawSoon(); }
+  if (d.pct) { find('jobs', d.j).claims.find((c) => c.id === d.c).pct[d.pct] = n; save(); drawSoon(); }
   if (d.text) { find('quotes', d.q)[d.text] = t.value.trim(); save(); }
   if (d.num) { const q = d.q && find('quotes', d.q);
     if (d.num === 'deposit' || d.num === 'retention') q[d.num] = n / 100; else if (d.num === 'markup' || d.num === 'tax') st.set[d.num] = n / 100; else st.set[d.num] = n;
-    drawSoon(); }
+    save(); drawSoon(); }
 });
 $app.addEventListener('input', (e) => { typing = e.target; });
 // The price builder on the page of a quote
 const shownQuote = () => { const q = find('quotes', location.hash.split('/')[2]); return q?.state === 'draft' ? q : null; };
 onPrice($app, {
   line: ({ id }) => { const q = shownQuote(); if (q) lineForm(q, lines(q).find((l) => l.id === id), false); },
-  own: (n) => { const q = shownQuote(); if (q && n != null) setPrice(q, st.set, n); },
+  own: (n) => { const q = shownQuote(); if (q && n != null) { setPrice(q, st.set, n); save(); } },
   useWorked: () => { const q = shownQuote(); if (q) q.adjust = 0; draw(); },
   draw,
 });
 // Arrow keys move between tabs
 $app.addEventListener('keydown', (e) => { if (e.target.role !== 'tab' || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const all = [...e.target.parentElement.children], n = all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length], { id, v } = n.dataset; n.click(); [...$app.querySelectorAll('[role=tab]')].find((x) => x.dataset.id === id && x.dataset.v === v)?.focus(); });
+// The app can be open in two tabs. Each one takes what the other saved, or the last one to save would delete the work of the other
+const fromOtherTab = () => { if (!catchUp()) return; for (const id in area) if (!find('walks', id)?.areas.includes(area[id])) delete area[id]; drawSoon(); };
+addEventListener('storage', fromOtherTab); addEventListener('pageshow', fromOtherTab); document.addEventListener('visibilitychange', fromOtherTab);
 addEventListener('hashchange', () => { if ($sheet.open) $sheet.close(); if (recording) recording.stop(); draw(); });
 setInterval(() => { const m = /^#\/job\/([^/]+)/.exec(location.hash), j = m && find('jobs', m[1]), el = document.getElementById('clock'); if (j?.timer && el) el.textContent = mmss((Date.now() - j.timer.from) / 1000); }, 1000);
 draw();
