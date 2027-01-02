@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, invoiceFor, sendClaim, freeze, weekDays, readNumber, stopClock, finishJob, tickWork } from './calc.js';
+import { line, quote, claim, earned, room, open, sendQuote, reopenQuote, jobFrom, toInvoice, invoiceFor, sendClaim, freeze, weekDays, readNumber, stopClock, finishJob, tickWork, changeHeld, editChange, dropChange } from './calc.js';
 import { sample, defaults, make, items } from './data.js';
 const nz = defaults('nz');
 const q = (lines, o = {}) => ({ sections: [{ lines }], ...o });
@@ -124,4 +124,31 @@ test('older saved data opens, and gets its rates once', () => {
   for (const x of s.quotes) delete x.rates; for (const j of s.jobs) { delete j.rates; for (const c of j.claims) delete c.saved; }
   freeze(s); assert.deepEqual(s.quotes.map((x) => quote(x, s.set).total), now); assert.equal(s.quotes[0].rates, undefined); assert.equal(claim(s.jobs[0], 0, newer).tax, 1615.95);
   s.set = newer; freeze(s); assert.equal(quote(s.quotes[1], s.set).total, now[1]);
+});
+
+// ---- changes on a job ------------------------------------------------------------
+test('the price of a change can be below 0, and a comma is refused', () => {
+  const read = (t) => readNumber(t, { above: true, minus: true, word: 'W' });
+  for (const [t, n] of [['120.50', 120.5], ['1,250', 1250], ['-50', -50], ['−$50', -50], ['$-50.5', -50.5], ['- 1,250', -1250]]) assert.deepEqual(read(t), { value: n }, t);
+  for (const t of ['120,50', '-120,50']) assert.match(read(t).problem, /comma/, t);
+  for (const t of ['', '0', '-', '-0', '--5', 'abc']) assert.ok(read(t).problem, t);
+  assert.ok(readNumber('-50').problem, 'other boxes still refuse it');
+});
+test('a new price on an agreed change needs a new yes, new words do not', () => {
+  const c = { id: 'v', name: 'Outlet', amount: 12050, state: 'yes', who: 'Tom' };
+  assert.equal(editChange(c, { name: 'Extra outlet', amount: 12050 }), false); assert.deepEqual(c, { id: 'v', name: 'Extra outlet', amount: 12050, state: 'yes', who: 'Tom' });
+  assert.equal(editChange(c, { name: 'Extra outlet', amount: 120.5 }), true); assert.deepEqual(c, { id: 'v', name: 'Extra outlet', amount: 120.5, state: 'wait', who: '' });
+  assert.equal(editChange(c, { name: 'Extra outlet', amount: 130 }), false, 'it waits already');
+});
+test('a change in a sent claim stays, and one in a draft claim can go', () => {
+  const j = sample('nz').jobs[0], [c] = j.changes; assert.equal(changeHeld(j, c, nz), '', 'claim 2 is a draft');
+  const other = structuredClone(j); dropChange(other, other.changes[0]); assert.equal(claim(other, 1, nz).changes, 0); assert.ok(!('v1' in other.claims[1].pct)); assert.equal(other.changes.length, 1);
+  sendClaim(j, 1, nz); assert.equal(changeHeld(j, c, nz), 'claim'); j.claims[1].pct.v1 = 0; assert.equal(changeHeld(j, c, nz), '', 'nothing of it was claimed');
+});
+test('a change stays when the invoices need it', () => {
+  const j = sample('nz').jobs.find((x) => x.id === 'j2'), c = { id: 'v', name: 'Outlet', amount: 100, state: 'yes', who: 'Tom' }, less = { ...c, id: 'w', amount: -50 }; j.changes.push(c);
+  assert.equal(changeHeld(j, c, nz), '', 'only the deposit is invoiced');
+  const { left } = toInvoice(j, nz), v = { id: 'n', state: 'draft', ...invoiceFor(j, left, nz) }; j.invoices.push(v); assert.equal(changeHeld(j, c, nz), 'draft');
+  v.state = 'sent'; assert.equal(changeHeld(j, c, nz), 'invoice'); c.state = 'wait'; assert.equal(changeHeld(j, c, nz), '', 'nobody agreed to it');
+  j.changes.push(less); assert.equal(changeHeld(j, less, nz), '', 'without it there is more to invoice, not less');
 });

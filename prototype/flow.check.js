@@ -55,6 +55,11 @@
     await at('claim/j1/k2'); set('[data-pct=x3]', '50'); await w(350); o.push('claim 2: ' + text('.fam-sum')); await click('[data-act=sendclaim]'); await click('[data-act=paidclaim]');
     await at('job/j1'); await click('[role=tab]', 2); await click('[data-act=yes]'); set('#k-who', 'Lee'); await ok();
     await click('[role=tab]', 3); await click('[data-act=newclaim]'); o.push('claim 3: ' + text('.fam-table') + text('.fam-sum'));
+    // A change can be corrected and deleted, a comma is refused, and a new price needs a new yes. One in a sent claim stays
+    await at('job/j2'); await click('[role=tab]', 2); await click('[data-act=addchange]'); set('#k-name', 'Extra outlet'); set('#k-amount', '120,50'); await click('#sheet .fam-dialog-foot .fam-btn:last-child'); const noComma = $('#sheet').open && /comma/.test(text('#sheet [role=alert]'));
+    set('#k-amount', '12050'); await ok(); await click('[data-act=yes]'); set('#k-who', 'Tom'); await ok(); await click('[data-row]'); set('#k-amount', '120.50'); await ok(); const asks = text('main').includes('$120.50') && !!$('[data-act=yes]');
+    await click('[data-row]'); await click('#sheet [data-x=del]'); const empty = !$('[data-row]'); await click('[role=tab]', 0); await at('job/j1'); await click('[role=tab]', 2); await click('[data-row=v1]'); const stays = /in a claim that you sent/.test(text('#sheet')) && !$('#k-amount'); await click('#sheet [data-x=close]');
+    o.push('changes: ' + [noComma, asks, empty, stays]); if (!noComma || !asks || !empty || !stays) o.push('ERROR a change could not be corrected'); await click('[role=tab]', 3); await click('[data-act=newclaim]');
     // A claim with no new work says why it cannot go, and can be deleted
     const told = $('[data-act=sendclaim]').disabled && text('.sh-note').includes('This claim is $0'); await click('[data-act=delclaim]'); await ok(); await w(150); const claims = $$('.fam-row[data-to^="claim/"]').length;
     o.push('empty claim: ' + [told, claims]); if (!told || claims !== 2 || location.hash !== '#/job/j1') o.push('ERROR an empty claim is a dead end');

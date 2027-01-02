@@ -29,6 +29,23 @@ export function invoiceFor(job, amount, settings, old = null) {
   return { name, total, rows: [[`${name}: ${job.title}`, net], ...(set.tax ? [[`${set.taxName} ${Math.round(set.tax * 1000) / 10}%`, cents(total - net)]] : [])] };
 }
 
+/** Why an agreed change must stay as it is: a sent 'claim' has it, or the job would be worth less than its sent 'invoice' or its 'draft' invoice. Empty when it is free. */
+export function changeHeld(job, c, settings) {
+  if (c.state !== 'yes') return '';
+  if (job.claims.some((k) => k.state !== 'draft' && k.pct[c.id] > 0)) return 'claim';
+  if (job.kind !== 'home' || !(c.amount > 0)) return '';
+  const short = (invoices) => toInvoice({ ...job, invoices, changes: job.changes.filter((x) => x !== c) }, settings).left < 0;
+  return short(job.invoices.filter((v) => v.state !== 'draft')) ? 'invoice' : short(job.invoices) ? 'draft' : '';
+}
+/** Corrects a change. The client said yes to one price, so a new price waits for a new yes. Gives true when it waits again. */
+export function editChange(c, { name, amount }) {
+  const again = c.state === 'yes' && c.amount !== amount; Object.assign(c, { name, amount }, again ? { state: 'wait', who: '' } : {}); return again;
+}
+/** Deletes a change, and its percent in a claim that is not sent. */
+export function dropChange(job, c) {
+  job.changes = job.changes.filter((x) => x !== c); for (const k of job.claims) if (k.state === 'draft') delete k.pct[c.id];
+}
+
 /** Points from a walk-through that nobody has dealt with yet. */
 export const open = (walk) => walk.points.filter((p) => p.state === 'open');
 
@@ -70,9 +87,11 @@ export function freeze(state) {
   return state;
 }
 
-/** Reads a typed number. Gives { value } or { problem }: a word for the person, never a silent change. `above`: it must be more than 0. */
-export function readNumber(text, { percent = false, max = Infinity, above = false, word = percent ? 'Type a percent, like 20.' : 'Type an amount, like 75.' } = {}) {
+/** Reads a typed number. Gives { value } or { problem }: a word for the person, never a silent change. `above`: it must be more than 0. `minus`: or less than 0, for work that is taken out. */
+export function readNumber(text, { percent = false, max = Infinity, above = false, minus = false, word = percent ? 'Type a percent, like 20.' : 'Type an amount, like 75.' } = {}) {
   const t = String(text ?? '').trim(), bare = (percent ? t.replace(/\s*%$/, '') : t.replace(/^\$\s*/, '')).trim();
+  const less = minus && /^(\$?)\s*[-−–]\s*(.*)$/.exec(t);
+  if (less) { const r = readNumber(less[1] + less[2], { above, word }); return r.problem ? r : { value: -r.value }; }
   if (!t) return { problem: above ? word : 'Type a number. Use 0 for none.' };
   if (/^\d+,(\d{1,2}|\d{4,})$/.test(bare)) return { problem: 'Use a point, not a comma, like 33.5.' };
   if (/^[-−–]\s*[\d.]/.test(bare)) return { problem: above ? 'Use more than 0.' : 'Use 0 or more.' };
