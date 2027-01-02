@@ -19,4 +19,5 @@ The first public version: a demo that runs in the browser.
 - An invoice or a claim that is not sent yet can be deleted, and the amount of the invoice can be changed. A claim of $0 says why it cannot be sent.
 - Finishing a job stops its clock and keeps the hours, and a finished job can be opened again.
 - With the app open in two tabs, one tab no longer deletes what you added in the other.
+- A change on a job can be corrected or deleted until it is in a claim or an invoice that you sent. A new price needs a new yes, and "120,50" gets a clear word instead of becoming 12050.
 - Price list for any trade. New Zealand and United States units and money.

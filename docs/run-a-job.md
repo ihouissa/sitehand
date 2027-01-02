@@ -22,6 +22,8 @@ A mistake? Press the line under **Who worked**. You can change the person, the w
 ## Changes
 A change is work that the client asks for after the quote. Add it with a price. It counts only when you write down who said yes.
 
+A mistake? Press **Correct** to change the words or the price, or to delete it. If the client already said yes, a new price needs a new yes. A change stays as it is when it is in a claim or an invoice that you sent. Then add a new change for the difference.
+
 ## Money
 Add what you buy as a cost. Then the app shows:
 
